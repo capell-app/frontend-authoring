@@ -21,6 +21,7 @@ use Capell\FrontendAuthoring\Enums\EditableRegionSurface;
 use Capell\FrontendAuthoring\Http\Controllers\EditRegionController;
 use Capell\FrontendAuthoring\Support\EditableRegionFieldVersion;
 use Capell\FrontendAuthoring\Support\EditableRegionSigner;
+use Capell\HtmlCache\Actions\PurgeEdgeCacheAction;
 use Capell\HtmlCache\Models\CachedModelUrl;
 use Capell\HtmlCache\Support\Cache\HtmlCachePathResolver;
 use Capell\PublishingStudio\Bridges\PublishingStudioEditableRegionApprovalWorkflow;
@@ -42,6 +43,7 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -240,7 +242,7 @@ it('clears affected cached urls and removes the edited model from the cache inde
         'url_hash' => CachedModelUrl::hashUrl($url),
         'path' => '/edited',
         'site_domain_id' => $siteDomain->getKey(),
-        'cacheable_type' => Page::factory()->create()->getMorphClass(),
+        'cacheable_type' => (new Page)->getMorphClass(),
         'cacheable_id' => 123,
     ]);
     $cleared = ClearAffectedCachedUrlsAction::run(
@@ -255,7 +257,7 @@ it('clears affected cached urls and removes the edited model from the cache inde
         ->and(CachedModelUrl::query()->where('url', 'https://missing.test/edited')->exists())->toBeFalse();
 });
 
-it('retains unresolved cached urls when inline edit invalidation fails', function (): void {
+it('clears unresolved inline edit tracking while preserving unattributable artefacts', function (): void {
     Storage::fake('page_cache');
     $translation = createEditableRegionTranslation();
     $url = 'https://missing.test/edited';
@@ -268,12 +270,50 @@ it('retains unresolved cached urls when inline edit invalidation fails', functio
         'cacheable_type' => $translation->getMorphClass(),
         'cacheable_id' => $translation->getKey(),
     ]);
+    Queue::fake();
 
-    expect(fn (): int => ClearAffectedCachedUrlsAction::run($translation, [$url], $url))
-        ->toThrow(RuntimeException::class, 'its cache tracking has been retained');
+    expect(ClearAffectedCachedUrlsAction::run($translation, [$url], $url))->toBe(0);
 
-    expect($cachedUrl->fresh())->not->toBeNull()
+    expect($cachedUrl->fresh())->toBeNull()
         ->and(Storage::disk('page_cache')->get($cachePath))->toBe('old cached page');
+    PurgeEdgeCacheAction::assertPushed();
+});
+
+it('preserves neighbouring site caches when inline invalidation clears a historical owner', function (): void {
+    Storage::fake('page_cache');
+    $translation = createEditableRegionTranslation();
+    $historical = SiteDomain::factory()->create(['scheme' => 'https', 'domain' => 'historical-edit.test', 'path' => null]);
+    $current = SiteDomain::factory()->create(['scheme' => 'https', 'domain' => 'current-edit.test', 'path' => null]);
+    $url = 'https://current-edit.test/edited';
+    $resolver = resolve(HtmlCachePathResolver::class);
+    $historicalPath = $resolver->pathForRequestUrl($url, $historical);
+    $neighbourPath = $resolver->pathForRequestUrl($url, $current);
+    Storage::disk('page_cache')->put($historicalPath, 'historical html');
+    Storage::disk('page_cache')->put($neighbourPath, 'neighbour html');
+    $target = CachedModelUrl::query()->create([
+        'url' => $url,
+        'url_hash' => CachedModelUrl::hashUrl($url),
+        'path' => '/edited',
+        'site_id' => $historical->site_id,
+        'site_domain_id' => $historical->getKey(),
+        'cacheable_type' => $translation->getMorphClass(),
+        'cacheable_id' => $translation->getKey(),
+    ]);
+    $neighbour = CachedModelUrl::query()->create([
+        'url' => $url,
+        'url_hash' => CachedModelUrl::hashUrl($url),
+        'path' => '/edited',
+        'site_id' => $current->site_id,
+        'site_domain_id' => $current->getKey(),
+        'cacheable_type' => (new Page)->getMorphClass(),
+        'cacheable_id' => 123,
+    ]);
+
+    expect(ClearAffectedCachedUrlsAction::run($translation, [$url], 'https://current-edit.test/other'))->toBe(1)
+        ->and($target->fresh())->toBeNull()
+        ->and(Storage::disk('page_cache')->exists($historicalPath))->toBeFalse()
+        ->and($neighbour->fresh())->not->toBeNull()
+        ->and(Storage::disk('page_cache')->get($neighbourPath))->toBe('neighbour html');
 });
 
 it('updates allowed editable region fields and rejects unknown fields', function (): void {

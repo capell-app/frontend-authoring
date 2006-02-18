@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Capell\FrontendAuthoring\Actions;
 
 use Capell\HtmlCache\Actions\ClearCachedUrlAction;
+use Capell\HtmlCache\Models\CachedModelUrl;
 use Illuminate\Database\Eloquent\Model;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
@@ -25,8 +26,14 @@ class ClearAffectedCachedUrlsAction
         $cleared = 0;
 
         foreach ($urls as $url) {
+            $cachedUrl = CachedModelUrl::query()
+                ->where('cacheable_type', $model->getMorphClass())
+                ->where('cacheable_id', $model->getKey())
+                ->where('url_hash', CachedModelUrl::hashUrl($url))
+                ->first();
+
             if (ClearCachedUrlAction::run(
-                url: $url,
+                url: $cachedUrl ?? $url,
                 refresh: config('capell-admin.auto_refresh_cache') === true || $url === $currentUrl,
             )) {
                 $cleared++;
