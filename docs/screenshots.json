@@ -55,7 +55,11 @@
             "output": "packages/frontend-authoring/docs/screenshots/frontend-page-with-authoring-enabled.png",
             "notes": "Optional Beta evidence target. The current file is an empty host shell rather than proof of an authenticated authoring overlay; replace it with an independently captured decorated region before using it as release evidence.",
             "useCase": "An authenticated admin opens a public page and sees post-load editable regions after the beacon succeeds.",
-            "screenshotPath": "packages/frontend-authoring/docs/screenshots/frontend-page-with-authoring-enabled.png"
+            "screenshotPath": "packages/frontend-authoring/docs/screenshots/frontend-page-with-authoring-enabled.png",
+            "intentionalVariant": {
+                "of": "capell-app-frontend-authoring-working",
+                "reason": "Both documentation entries intentionally show the same authenticated in-page authoring interaction."
+            }
         },
         {
             "id": "capell-app-frontend-authoring-working",

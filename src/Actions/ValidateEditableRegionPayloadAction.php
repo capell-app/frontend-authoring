@@ -43,6 +43,6 @@ class ValidateEditableRegionPayloadAction
         abort_unless($region instanceof EditableRegionPayloadData, 403);
         abort_unless(AuthorizeEditableRegionAction::run($user, $region, $pageUrl), 403);
 
-        return $region;
+        return $region->withFieldVersion($payload->fieldVersion);
     }
 }

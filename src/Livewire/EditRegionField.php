@@ -9,6 +9,8 @@ use Capell\FrontendAuthoring\Actions\UpdateEditableRegionAction;
 use Capell\FrontendAuthoring\Actions\ValidateEditableRegionPayloadAction;
 use Capell\FrontendAuthoring\Data\EditableRegionPayloadData;
 use Capell\FrontendAuthoring\Enums\EditableRegionInputType;
+use Capell\FrontendAuthoring\Exceptions\EditableRegionConflictException;
+use Capell\FrontendAuthoring\Support\EditableRegionFieldVersion;
 use Capell\FrontendAuthoring\Support\EditableRegionSigner;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -49,11 +51,14 @@ class EditRegionField extends LivewireComponent implements HasForms
 
         $this->payload = $payload;
         $region = $this->region($user);
+        $record = $this->record($region);
+        $region = $region->withFieldVersion((new EditableRegionFieldVersion)->forField($record, $region->field));
+        $this->payload = resolve(EditableRegionSigner::class)->encode($region);
         $this->label = $region->label;
         $this->type = $region->type->value;
 
         $this->form->fill([
-            'value' => $this->currentValue($region),
+            'value' => $this->currentValue($region, $record),
         ]);
     }
 
@@ -72,7 +77,21 @@ class EditRegionField extends LivewireComponent implements HasForms
 
         /** @var array{value?: mixed} $state */
         $state = $this->form->getState();
-        $result = UpdateEditableRegionAction::run($this->region($user), (string) ($state['value'] ?? ''), $user);
+        $region = $this->region($user);
+
+        try {
+            $result = UpdateEditableRegionAction::run($region, (string) ($state['value'] ?? ''), $user);
+        } catch (EditableRegionConflictException $exception) {
+            $this->addError('data.value', $exception->getMessage());
+            $this->savedStatus = null;
+
+            return;
+        }
+
+        $this->resetErrorBag('data.value');
+        $this->payload = resolve(EditableRegionSigner::class)->encode(
+            $region->withFieldVersion($result['field_version']),
+        );
         $this->savedStatus = $result['status'];
 
         $this->dispatch(
@@ -107,15 +126,8 @@ class EditRegionField extends LivewireComponent implements HasForms
             ->maxLength(65535);
     }
 
-    private function currentValue(EditableRegionPayloadData $region): string
+    private function currentValue(EditableRegionPayloadData $region, Model $record): string
     {
-        $modelClass = $region->model;
-
-        abort_unless(is_subclass_of($modelClass, Model::class), 403);
-
-        /** @var Model $record */
-        $record = $modelClass::query()->findOrFail($region->recordKey);
-
         if ($region->fieldKind()->isDirectAttribute()) {
             return (string) $record->getAttribute($region->field);
         }
@@ -125,6 +137,18 @@ class EditRegionField extends LivewireComponent implements HasForms
         }
 
         abort(403);
+    }
+
+    private function record(EditableRegionPayloadData $region): Model
+    {
+        $modelClass = $region->model;
+
+        abort_unless(is_subclass_of($modelClass, Model::class), 403);
+
+        $record = $modelClass::query()->findOrFail($region->recordKey);
+        abort_unless($record instanceof Model, 403);
+
+        return $record;
     }
 
     private function region(AuthenticatableContract $user): EditableRegionPayloadData

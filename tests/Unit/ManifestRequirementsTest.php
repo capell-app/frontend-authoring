@@ -35,6 +35,15 @@ describe('frontend authoring capell.json manifest', function (): void {
             ->and($manifest['dependencies']['requires'])->toContain('capell-app/frontend');
     });
 
+    it('declares the persisted field revision schema used for edit conflict detection', function () use ($authoringManifest): void {
+        $manifest = $authoringManifest();
+
+        expect(data_get($manifest, 'database.migrations'))->toBeTrue()
+            ->and(data_get($manifest, 'database.requiredTables'))->toBe([
+                'frontend_authoring_field_revisions',
+            ]);
+    });
+
     it('requires the full frontend stack for screenshot browser runs', function () use ($screenshotManifest): void {
         $manifest = $screenshotManifest();
 

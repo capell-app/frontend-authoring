@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Capell\Core\Actions\VisitUrlAction;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Models\Language;
 use Capell\Core\Models\Page;
@@ -18,17 +19,20 @@ use Capell\FrontendAuthoring\Data\EditableRegionPayloadData;
 use Capell\FrontendAuthoring\Enums\EditableRegionInputType;
 use Capell\FrontendAuthoring\Enums\EditableRegionSurface;
 use Capell\FrontendAuthoring\Http\Controllers\EditRegionController;
+use Capell\FrontendAuthoring\Support\EditableRegionFieldVersion;
 use Capell\FrontendAuthoring\Support\EditableRegionSigner;
 use Capell\HtmlCache\Models\CachedModelUrl;
 use Capell\HtmlCache\Support\Cache\HtmlCachePathResolver;
 use Capell\PublishingStudio\Bridges\PublishingStudioEditableRegionApprovalWorkflow;
 use Capell\PublishingStudio\Enums\WorkspaceStatusEnum;
+use Capell\PublishingStudio\Events\WorkspaceStateChanged;
 use Capell\PublishingStudio\Models\PreviewLink;
 use Capell\PublishingStudio\Models\Workspace;
 use Capell\PublishingStudio\Providers\PublishingStudioServiceProvider;
 use Capell\PublishingStudio\WorkspaceRegistry;
 use Capell\Tests\Fixtures\Models\User;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\QueryException;
@@ -36,6 +40,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
@@ -162,6 +167,7 @@ function editableRegionPayload(Translation $translation, string $field = 'title'
             'meta.description' => 'page.meta.description',
             default => 'test.' . $field,
         },
+        fieldVersion: (new EditableRegionFieldVersion)->forField($translation, $field),
     );
 }
 
@@ -237,14 +243,6 @@ it('clears affected cached urls and removes the edited model from the cache inde
         'cacheable_type' => Page::factory()->create()->getMorphClass(),
         'cacheable_id' => 123,
     ]);
-    CachedModelUrl::query()->create([
-        'url' => 'https://missing.test/edited',
-        'url_hash' => CachedModelUrl::hashUrl('https://missing.test/edited'),
-        'path' => '/edited',
-        'cacheable_type' => $translation->getMorphClass(),
-        'cacheable_id' => $translation->getKey(),
-    ]);
-
     $cleared = ClearAffectedCachedUrlsAction::run(
         $translation,
         [$url, 'https://missing.test/edited'],
@@ -255,6 +253,27 @@ it('clears affected cached urls and removes the edited model from the cache inde
         ->and(Storage::disk('page_cache')->exists($cachePath))->toBeFalse()
         ->and(CachedModelUrl::query()->where('url', $url)->exists())->toBeFalse()
         ->and(CachedModelUrl::query()->where('url', 'https://missing.test/edited')->exists())->toBeFalse();
+});
+
+it('retains unresolved cached urls when inline edit invalidation fails', function (): void {
+    Storage::fake('page_cache');
+    $translation = createEditableRegionTranslation();
+    $url = 'https://missing.test/edited';
+    $cachePath = 'https.missing.test/edited.html';
+    Storage::disk('page_cache')->put($cachePath, 'old cached page');
+    $cachedUrl = CachedModelUrl::query()->create([
+        'url' => $url,
+        'url_hash' => CachedModelUrl::hashUrl($url),
+        'path' => '/edited',
+        'cacheable_type' => $translation->getMorphClass(),
+        'cacheable_id' => $translation->getKey(),
+    ]);
+
+    expect(fn (): int => ClearAffectedCachedUrlsAction::run($translation, [$url], $url))
+        ->toThrow(RuntimeException::class, 'its cache tracking has been retained');
+
+    expect($cachedUrl->fresh())->not->toBeNull()
+        ->and(Storage::disk('page_cache')->get($cachePath))->toBe('old cached page');
 });
 
 it('updates allowed editable region fields and rejects unknown fields', function (): void {
@@ -276,6 +295,81 @@ it('updates allowed editable region fields and rejects unknown fields', function
 
     expect(fn (): array => UpdateEditableRegionAction::run(editableRegionPayload($translation, 'admin.hidden'), 'Nope', $user))
         ->toThrow(HttpException::class);
+});
+
+it('rejects a stale same-field edit without replacing the newer value', function (string $field, string $firstValue, string $staleValue): void {
+    $user = User::factory()->create();
+    actingAs($user);
+    allowEditableRegionEdits();
+
+    $translation = createEditableRegionTranslation();
+    $firstPayload = editableRegionPayload($translation, $field);
+    $stalePayload = editableRegionPayload($translation, $field);
+
+    UpdateEditableRegionAction::run($firstPayload, $firstValue, $user);
+
+    expect(fn (): array => UpdateEditableRegionAction::run($stalePayload, $staleValue, $user))
+        ->toThrow(HttpException::class, __('capell-frontend-authoring::authoring.edit_conflict'));
+
+    $translation->refresh();
+
+    if ($field === 'title') {
+        expect($translation->title)->toBe($firstValue);
+
+        return;
+    }
+
+    expect($translation->meta)->toHaveKey('description', $firstValue);
+})->with([
+    'direct title attribute' => ['title', 'First saved title', 'Stale title'],
+    'nested metadata field' => ['meta.description', 'First saved description', 'Stale description'],
+]);
+
+it('rejects a stale same-field edit after the value changes away and back', function (string $field, string $intermediateValue, string $originalValue, string $staleValue): void {
+    $user = User::factory()->create();
+    actingAs($user);
+    allowEditableRegionEdits();
+
+    $translation = createEditableRegionTranslation();
+    $stalePayload = editableRegionPayload($translation, $field);
+
+    UpdateEditableRegionAction::run(editableRegionPayload($translation, $field), $intermediateValue, $user);
+
+    $translation->refresh();
+    UpdateEditableRegionAction::run(editableRegionPayload($translation, $field), $originalValue, $user);
+
+    expect(DB::table('frontend_authoring_field_revisions')->where('field', $field)->value('revision'))
+        ->toBe(2);
+
+    expect(fn (): array => UpdateEditableRegionAction::run($stalePayload, $staleValue, $user))
+        ->toThrow(HttpException::class, __('capell-frontend-authoring::authoring.edit_conflict'));
+})->with([
+    'direct title attribute' => ['title', 'Intermediate title', 'Original title', 'Stale title'],
+    'nested metadata field' => ['meta.description', 'Intermediate description', 'Original description', 'Stale description'],
+]);
+
+it('preserves independently edited metadata keys from stale payloads', function (): void {
+    $user = User::factory()->create();
+    actingAs($user);
+    allowEditableRegionEdits();
+
+    $translation = createEditableRegionTranslation();
+
+    app()->bind('frontend-authoring-test.concurrent-meta-region', fn (): callable => fn (): array => [
+        editableRegionPayload($translation, 'meta.seo.description'),
+    ]);
+    app()->tag('frontend-authoring-test.concurrent-meta-region', 'capell-frontend-authoring:editable-regions');
+
+    $descriptionPayload = editableRegionPayload($translation, 'meta.description');
+    $seoPayload = editableRegionPayload($translation, 'meta.seo.description');
+
+    UpdateEditableRegionAction::run($descriptionPayload, 'First editor description', $user);
+    UpdateEditableRegionAction::run($seoPayload, 'Second editor SEO description', $user);
+
+    expect($translation->refresh()->meta)->toMatchArray([
+        'description' => 'First editor description',
+        'seo' => ['description' => 'Second editor SEO description'],
+    ]);
 });
 
 it('saves text rich html and meta edits while clearing every affected cached page', function (string $field, string $value, Closure $assertSaved): void {
@@ -303,6 +397,10 @@ it('saves text rich html and meta edits while clearing every affected cached pag
         $pageUrl->full_url,
         'https://' . $siteDomain->domain . '/also-uses-this-copy',
     ];
+
+    $visit = Mockery::mock(VisitUrlAction::class)->makePartial();
+    $visit->shouldReceive('handle')->once()->with($pageUrl->full_url);
+    app()->instance(VisitUrlAction::class, $visit);
 
     foreach ($touchedUrls as $url) {
         $path = editableRegionCachePathFromUrl($url);
@@ -408,6 +506,32 @@ it('saves inline edits into an approval workspace and returns a preview redirect
         ->and($workspace->status)->toBe(WorkspaceStatusEnum::InReview)
         ->and($translation->title)->toBe('Original title')
         ->and($draftTranslation->title)->toBe('Draft title');
+});
+
+it('does not dispatch approval state side effects when the inline edit transaction rolls back', function (): void {
+    Config::set('capell-frontend-authoring.workflow.require_approval', true);
+    CapellCore::forcePackageInstalled(PublishingStudioServiceProvider::$packageName);
+    ensureEditableRegionWorkflowTables();
+    WorkspaceRegistry::reset();
+    WorkspaceRegistry::register(Translation::class);
+    Event::fake([WorkspaceStateChanged::class]);
+
+    $user = User::factory()->create();
+    actingAs($user);
+    Gate::before(fn (Authenticatable $user, string $ability): ?bool => in_array($ability, ['frontend-authoring.edit', 'preview', 'view'], true) ? true : null);
+    Route::get('/workflow-preview-stub', fn (): string => 'preview')->name('capell-frontend.home');
+
+    $translation = createEditableRegionTranslation();
+
+    Schema::drop('preview_links');
+
+    expect(fn (): array => UpdateEditableRegionAction::run(editableRegionPayload($translation, 'title'), 'Draft title', $user))
+        ->toThrow(QueryException::class);
+
+    Event::assertNotDispatched(WorkspaceStateChanged::class);
+
+    expect(class_implements(WorkspaceStateChanged::class))
+        ->toContain(ShouldDispatchAfterCommit::class);
 });
 
 it('uses the supplied actor for approval workflow ownership and preview metadata', function (): void {
@@ -613,13 +737,18 @@ it('protects the edit region route with authentication admin access and signed u
     bindEditableRegionAdminAccess(true);
     allowEditableRegionEdits();
 
-    get($signedUrl)->assertOk()
-        ->assertElementExists('html.fi[lang="en"]')
+    $response = get($signedUrl);
+
+    $response
+        ->assertOk()
         ->assertSee('capell-authoring-editor-shell')
         ->assertSee("[x-cloak='']", false)
         ->assertSee('capell-authoring:editor-loaded')
-        ->assertElementExists('[wire\:snapshot]')
         ->assertSee('Page title');
+
+    $response
+        ->assertElementExists('html.fi[lang="en"]')
+        ->assertElementExists('[wire\:snapshot]');
 
     $encodedPayload = $signer->encode(editableRegionPayload($translation));
     $request = Request::create('/authoring/regions/' . $encodedPayload);

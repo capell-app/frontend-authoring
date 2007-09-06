@@ -117,15 +117,14 @@ it('writes the frontend authoring dock fixtures used by the Node/Playwright brow
         'content' => dockFixtureRegion('content', 'Page content', '#main .content-component:first-of-type', 'main-content'),
     ]);
 
-    renderDockFixture('not-cached', [...$baseBanner, 'html_cached' => false, 'cached_at' => null], [
+    renderDockFixture('not-cached', array_replace($baseBanner, ['html_cached' => false, 'cached_at' => null]), [
         'title' => dockFixtureRegion('title', 'Page title', '#main h1:first-of-type', 'main-title'),
     ]);
 
-    renderDockFixture('long-metadata', [
-        ...$baseBanner,
+    renderDockFixture('long-metadata', array_replace($baseBanner, [
         'page' => str_repeat('Quarterly investor relations and governance briefing ', 4),
         'updated_by' => str_repeat('Alexandria Montgomery-Fitzwilliam ', 3),
-    ], [
+    ]), [
         'title' => dockFixtureRegion('title', 'Page title', '#main h1:first-of-type', 'main-title'),
     ]);
 

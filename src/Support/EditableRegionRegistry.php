@@ -8,9 +8,15 @@ use Capell\Core\Models\PageUrl;
 use Capell\Core\Models\Translation;
 use Capell\FrontendAuthoring\Data\EditableRegionPayloadData;
 use Capell\FrontendAuthoring\Enums\EditableRegionInputType;
+use Illuminate\Database\Eloquent\Model;
+use RuntimeException;
 
 final class EditableRegionRegistry
 {
+    public function __construct(
+        private readonly EditableRegionFieldVersion $fieldVersion = new EditableRegionFieldVersion,
+    ) {}
+
     /**
      * @return list<EditableRegionPayloadData>
      */
@@ -76,6 +82,48 @@ final class EditableRegionRegistry
             }
         }
 
-        return $regions;
+        return array_map(
+            fn (EditableRegionPayloadData $payload): EditableRegionPayloadData => $this->withCurrentFieldVersion($payload, $translation),
+            $regions,
+        );
+    }
+
+    private function withCurrentFieldVersion(EditableRegionPayloadData $payload, Translation $translation): EditableRegionPayloadData
+    {
+        $record = $payload->model === $translation::class && $payload->recordKey === $this->translationKey($translation)
+            ? $translation
+            : $this->record($payload);
+
+        if (! $record instanceof Model) {
+            return $payload;
+        }
+
+        return $payload->withFieldVersion($this->fieldVersion->forField($record, $payload->field));
+    }
+
+    private function record(EditableRegionPayloadData $payload): ?Model
+    {
+        $modelClass = $payload->model;
+
+        if (! is_subclass_of($modelClass, Model::class)) {
+            return null;
+        }
+
+        return $modelClass::query()->find($payload->recordKey);
+    }
+
+    private function translationKey(Translation $translation): int
+    {
+        $key = $translation->getKey();
+
+        if (is_int($key)) {
+            return $key;
+        }
+
+        if (is_string($key) && ctype_digit($key)) {
+            return (int) $key;
+        }
+
+        throw new RuntimeException('Editable region translations must have an integer key.');
     }
 }

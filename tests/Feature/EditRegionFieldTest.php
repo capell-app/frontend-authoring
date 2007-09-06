@@ -72,6 +72,53 @@ it('loads current editable values and saves text updates from the livewire edito
     expect($translation->fresh()?->title)->toBe('Updated title');
 });
 
+it('refreshes the field version after a successful save', function (): void {
+    bindEditRegionFieldAdminAccess(true);
+    allowEditRegionFieldFrontendAuthoringEdits();
+
+    $user = User::factory()->create();
+    actingAs($user);
+
+    $translation = createEditRegionFieldTranslation(['title' => 'Original title']);
+    $payload = editableRegionFieldPayload($translation, 'title');
+
+    Livewire::test('edit-region-field', ['payload' => $payload])
+        ->set('data.value', 'First update')
+        ->call('save')
+        ->assertHasNoErrors()
+        ->set('data.value', 'Second update')
+        ->call('save')
+        ->assertHasNoErrors()
+        ->assertSet('savedStatus', 'published');
+
+    expect($translation->fresh()?->title)->toBe('Second update');
+});
+
+it('shows a translated conflict without discarding the unsaved value', function (): void {
+    bindEditRegionFieldAdminAccess(true);
+    allowEditRegionFieldFrontendAuthoringEdits();
+
+    $user = User::factory()->create();
+    actingAs($user);
+
+    $translation = createEditRegionFieldTranslation(['title' => 'Original title']);
+    $payload = editableRegionFieldPayload($translation, 'title');
+    $component = Livewire::test('edit-region-field', ['payload' => $payload]);
+
+    $translation->forceFill(['title' => 'Another editor saved this'])->save();
+
+    $component
+        ->set('data.value', 'My unsaved edit')
+        ->call('save')
+        ->assertHasErrors('data.value')
+        ->assertSee(__('capell-frontend-authoring::authoring.edit_conflict'))
+        ->assertSet('data.value', 'My unsaved edit')
+        ->assertSet('savedStatus', null)
+        ->assertNotDispatched('capell-authoring-saved');
+
+    expect($translation->fresh()?->title)->toBe('Another editor saved this');
+});
+
 it('loads meta values and uses textarea controls for non-text editable regions', function (): void {
     bindEditRegionFieldAdminAccess(true);
     allowEditRegionFieldFrontendAuthoringEdits();

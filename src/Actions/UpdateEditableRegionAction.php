@@ -8,15 +8,18 @@ use Capell\FrontendAuthoring\Contracts\EditableRegionApprovalWorkflow;
 use Capell\FrontendAuthoring\Data\EditableRegionPayloadData;
 use Capell\FrontendAuthoring\Enums\EditableRegionField;
 use Capell\FrontendAuthoring\Enums\EditableRegionSaveStatus;
+use Capell\FrontendAuthoring\Exceptions\EditableRegionConflictException;
+use Capell\FrontendAuthoring\Support\EditableRegionFieldVersion;
 use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 use RuntimeException;
 
 /**
- * @method static array{cleared: int, urls: list<string>, status: string, redirect_url: string|null} run(EditableRegionPayloadData $payload, string $value, AuthenticatableContract $user)
+ * @method static array{cleared: int, urls: list<string>, status: string, redirect_url: string|null, field_version: string} run(EditableRegionPayloadData $payload, string $value, AuthenticatableContract $user)
  */
 class UpdateEditableRegionAction
 {
@@ -24,7 +27,7 @@ class UpdateEditableRegionAction
     use AsObject;
 
     /**
-     * @return array{cleared: int, urls: list<string>, status: string, redirect_url: string|null}
+     * @return array{cleared: int, urls: list<string>, status: string, redirect_url: string|null, field_version: string}
      */
     public function handle(EditableRegionPayloadData $payload, string $value, AuthenticatableContract $user): array
     {
@@ -34,31 +37,63 @@ class UpdateEditableRegionAction
         $modelClass = $payload->model;
         abort_unless(is_subclass_of($modelClass, Model::class), 403);
 
-        $record = $modelClass::query()->findOrFail($payload->recordKey);
-        throw_unless($record instanceof Model, RuntimeException::class, 'Editable region record must resolve to an Eloquent model.');
+        /** @var array{record: Model, urls: list<string>, status: string, redirect_url: string|null} $outcome */
+        $outcome = DB::transaction(function () use ($modelClass, $payload, $user, $value): array {
+            $record = $modelClass::query()
+                ->whereKey($payload->recordKey)
+                ->lockForUpdate()
+                ->firstOrFail();
+            throw_unless($record instanceof Model, RuntimeException::class, 'Editable region record must resolve to an Eloquent model.');
 
-        $urls = CollectAffectedCachedUrlsAction::run($record);
+            $fieldVersion = new EditableRegionFieldVersion;
 
-        if ($this->shouldRequireApproval($record)) {
-            return $this->saveForApproval($record, $payload, $value, $user, $urls);
-        }
+            if (! hash_equals($payload->fieldVersion, $fieldVersion->forField($record, $payload->field))) {
+                throw new EditableRegionConflictException;
+            }
 
-        $this->applyValue($record, $payload, $this->valueForStorage($payload, $value));
-        $record->save();
+            $urls = CollectAffectedCachedUrlsAction::run($record);
 
-        $cleared = ClearAffectedCachedUrlsAction::run($record, $urls, $payload->currentUrl);
+            if ($this->shouldRequireApproval($record)) {
+                $approvalOutcome = $this->saveForApproval($record, $payload, $value, $user, $urls);
+                $fieldVersion->advance($record, $payload->field);
+
+                return [
+                    'record' => $record,
+                    ...$approvalOutcome,
+                ];
+            }
+
+            $this->applyValue($record, $payload, $this->valueForStorage($payload, $value));
+            $record->save();
+            $fieldVersion->advance($record, $payload->field);
+
+            return [
+                'record' => $record,
+                'urls' => $urls,
+                'status' => EditableRegionSaveStatus::Published->value,
+                'redirect_url' => null,
+            ];
+        });
+
+        $record = $outcome['record']->fresh();
+        throw_unless($record instanceof Model, RuntimeException::class, 'Editable region record must remain available after saving.');
+
+        $cleared = $outcome['status'] === EditableRegionSaveStatus::Published->value
+            ? ClearAffectedCachedUrlsAction::run($record, $outcome['urls'], $payload->currentUrl)
+            : 0;
 
         return [
             'cleared' => $cleared,
-            'urls' => $urls,
-            'status' => EditableRegionSaveStatus::Published->value,
-            'redirect_url' => null,
+            'urls' => $outcome['urls'],
+            'status' => $outcome['status'],
+            'redirect_url' => $outcome['redirect_url'],
+            'field_version' => (new EditableRegionFieldVersion)->forField($record, $payload->field),
         ];
     }
 
     /**
      * @param  list<string>  $urls
-     * @return array{cleared: int, urls: list<string>, status: string, redirect_url: string|null}
+     * @return array{urls: list<string>, status: string, redirect_url: string|null}
      */
     private function saveForApproval(
         Model $record,
@@ -88,7 +123,6 @@ class UpdateEditableRegionAction
         );
 
         return [
-            'cleared' => 0,
             'urls' => $urls,
             'status' => EditableRegionSaveStatus::PendingApproval->value,
             'redirect_url' => $previewUrl,

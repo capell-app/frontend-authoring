@@ -10,6 +10,7 @@ return [
     'close_editor' => 'Close editor',
     'discard_changes' => 'Discard unsaved changes?',
     'edit' => 'Edit',
+    'edit_conflict' => 'This content changed after you opened the editor. Reload the editor and reapply your change.',
     'editor_load_error' => 'The editor is taking longer than expected to load. Close it and try again.',
     'editor_loading' => 'Loading editor...',
     'editable_area' => '1 editable area',

@@ -32,11 +32,15 @@ final class FrontendAuthoringServiceProvider extends AbstractPackageServiceProvi
 
     public function configurePackage(Package $package): void
     {
-        $package->name(self::$name);
+        $package
+            ->name(self::$name)
+            ->hasMigration('2026_09_25_000001_create_frontend_authoring_field_revisions_table');
     }
 
     public function boot(): void
     {
+        parent::boot();
+
         if (! $this->isPackageInstalled()) {
             return;
         }

@@ -29,6 +29,7 @@ final class EditableRegionPayloadData
         public array $context = [],
         /** @var list<string> */
         public array $permissions = [],
+        public string $fieldVersion = '',
     ) {}
 
     /**
@@ -53,6 +54,7 @@ final class EditableRegionPayloadData
             description: self::optionalStringValue($payload, 'description'),
             context: self::stringMap($payload['context'] ?? []),
             permissions: self::stringList($payload['permissions'] ?? []),
+            fieldVersion: self::stringValue($payload, 'fieldVersion'),
         );
     }
 
@@ -78,7 +80,16 @@ final class EditableRegionPayloadData
             'description' => $this->description,
             'context' => $this->context,
             'permissions' => $this->permissions,
+            'fieldVersion' => $this->fieldVersion,
         ];
+    }
+
+    public function withFieldVersion(string $fieldVersion): self
+    {
+        $payload = clone $this;
+        $payload->fieldVersion = $fieldVersion;
+
+        return $payload;
     }
 
     public function fieldKind(): EditableRegionField

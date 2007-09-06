@@ -4,7 +4,7 @@
 
 ## What This Plugin Adds
 
-Frontend Authoring is an **Available**, **No schema impact** Capell package in the **Capell Foundation** product group. It ships as `capell-app/frontend-authoring` and extends these surfaces: frontend, console.
+Frontend Authoring is an **Available**, **Schema-owning** Capell package in the **Capell Foundation** product group. It ships as `capell-app/frontend-authoring` and extends these surfaces: frontend, console.
 
 Frontend Authoring adds in-page editing through an admin-only beacon that returns editable regions and signed editor URLs after an ordinary public page has loaded.
 
@@ -40,8 +40,6 @@ Screenshot contract: `docs/screenshots.json`.
 - Frontend page with authoring enabled for admins (frontend, supplementary evidence).
 - Capell app frontend authoring working on the public homepage (frontend, required evidence).
 - Capell app frontend authoring working on mobile (frontend, required evidence).
-- Beacon network request (admin, supplementary evidence).
-- Frontend authoring enabled/disabled configuration proof (admin, supplementary evidence).
 - Beacon network request with admin sidebar menu open (admin, supplementary evidence).
 
 ## Technical Shape
@@ -53,6 +51,10 @@ Screenshot contract: `docs/screenshots.json`.
 ### Config files
 
 - `packages/frontend-authoring/config/capell-frontend-authoring.php`
+
+### Migrations
+
+- `packages/frontend-authoring/database/migrations/2026_09_25_000001_create_frontend_authoring_field_revisions_table.php`
 
 ### Livewire components
 
@@ -106,7 +108,10 @@ Screenshot contract: `docs/screenshots.json`.
 
 ## Data Model
 
-This package has no schema impact. It extends Capell through `route` contributions instead of declaring package-owned tables.
+- Required tables: `frontend_authoring_field_revisions`.
+- Migration files: `2026_09_25_000001_create_frontend_authoring_field_revisions_table.php`.
+- Migration impact: run host migrations through the package install flow before opening package surfaces.
+- Deletion/retention behaviour: Docs gap: migrations and manifest contributions do not prove a cascade, pruning command, or timed retention policy.
 
 ## Install Impact
 
@@ -115,7 +120,7 @@ This package has no schema impact. It extends Capell through `route` contributio
 - Admin/editor extensions: none declared.
 - Permissions: `frontend-authoring.edit`.
 - Public routes: loads `routes/web.php`; registers `FrontendAuthoringRoutesContribution`.
-- Database changes: no package migrations declared.
+- Database changes: package migrations are declared.
 - Config: `config/capell-frontend-authoring.php`.
 - Settings: no package settings declared.
 - Queues or schedules: none declared.
@@ -125,6 +130,7 @@ This package has no schema impact. It extends Capell through `route` contributio
 ## Common Pitfalls
 
 - Keep required Capell packages on compatible v4 releases: `capell-app/admin`, `capell-app/core`, `capell-app/frontend`, `capell-app/html-cache`.
+- Run migrations before opening package resources or public routes.
 - Review package configuration before production-like verification: `config/capell-frontend-authoring.php`.
 - Review middleware, throttling, signatures, and public-output safety in `routes/web.php` before exposing routes.
 - Keep public Blade and cached HTML free of authoring markers, model IDs, permissions, signed editor URLs, and lazy database queries.
@@ -135,6 +141,7 @@ This package has no schema impact. It extends Capell through `route` contributio
 | Symptom | Likely cause | Check | Fix |
 | --- | --- | --- | --- |
 | Package surface is missing after install | Provider or manifest is not loaded | Confirm `capell.json`, package `composer.json`, and provider registration | Reinstall the package, refresh Composer autoload, and clear host caches |
+| Admin screen or command fails on missing table | Package migrations have not run | Check the tables listed in `Data Model` | Run host migrations and rerun the focused package test |
 | Route returns unexpected output | Route cache, middleware, or signed URL setup does not match the package route file | Check the route files listed in `Technical Shape` | Clear route cache and verify middleware before exposing public routes |
 | Public output leaks unexpected state | Render data, cache variation, or authoring boundary has regressed | Check public Blade, cache tags, and public-output safety tests | Move data loading out of Blade and rerun the package public-output tests |
 

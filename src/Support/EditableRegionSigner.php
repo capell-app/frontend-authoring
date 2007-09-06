@@ -11,7 +11,10 @@ final class EditableRegionSigner
 {
     public function idFor(EditableRegionPayloadData $payload): string
     {
-        return $this->signatureFor($payload->toArray());
+        $identity = $payload->toArray();
+        unset($identity['fieldVersion']);
+
+        return $this->signatureFor($identity);
     }
 
     public function encode(EditableRegionPayloadData $payload): string
@@ -68,6 +71,7 @@ final class EditableRegionSigner
             'siteId',
             'languageId',
             'regionKey',
+            'fieldVersion',
         ])->every(fn (string $key): bool => array_key_exists($key, $data));
     }
 

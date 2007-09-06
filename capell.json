@@ -44,9 +44,9 @@
         }
     ],
     "database": {
-        "migrations": false,
+        "migrations": true,
         "settings": false,
-        "requiredTables": []
+        "requiredTables": ["frontend_authoring_field_revisions"]
     },
     "commands": {
         "install": null,
