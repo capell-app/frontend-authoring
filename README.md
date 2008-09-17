@@ -15,7 +15,7 @@ Evidence: [`capell.json`](capell.json), [`routes/web.php`](routes/web.php), [`sr
 Status details:
 
 - Status: Available
-- Tier: free
+- Tier: premium
 - Bundle: foundation
 - Composer package: `capell-app/frontend-authoring`
 - Namespace: `Capell\FrontendAuthoring`
