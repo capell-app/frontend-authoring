@@ -103,32 +103,6 @@
             "screenshotPath": "packages/frontend-authoring/docs/screenshots/capell-app-frontend-authoring-mobile.png"
         },
         {
-            "id": "beacon-network-request",
-            "title": "Beacon network request.",
-            "package": "frontend-authoring",
-            "surface": "admin",
-            "targetType": "admin-surface",
-            "target": null,
-            "required": false,
-            "docsPage": "packages/frontend-authoring/docs/in-page-editing.md",
-            "notes": "Optional Beta evidence target. The current file is a generic Settings capture rather than proof of the beacon request; replace it with an independently captured network trace before using it as release evidence.",
-            "useCase": "A developer verifies the beacon request returns authoring data only for authenticated admins.",
-            "screenshotPath": "packages/frontend-authoring/docs/screenshots/beacon-network-request.png"
-        },
-        {
-            "id": "frontend-authoring-enabled-disabled-configuration-proof",
-            "title": "Frontend authoring enabled/disabled configuration proof.",
-            "package": "frontend-authoring",
-            "surface": "admin",
-            "targetType": "admin-surface",
-            "target": null,
-            "required": false,
-            "docsPage": "packages/frontend-authoring/docs/in-page-editing.md",
-            "notes": "Optional Beta evidence target. The current file is a generic Settings capture rather than proof of Frontend Authoring configuration; replace it with an independently captured package-specific state before using it as release evidence.",
-            "useCase": "A site owner confirms authoring can be enabled or disabled without leaking controls to public users.",
-            "screenshotPath": "packages/frontend-authoring/docs/screenshots/frontend-authoring-enabled-disabled-configuration-proof.png"
-        },
-        {
             "id": "frontend-authoring-admin-sidebar-menu-open",
             "title": "Beacon network request with admin sidebar menu open.",
             "package": "frontend-authoring",

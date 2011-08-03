@@ -19,6 +19,8 @@ use Illuminate\Testing\TestResponse;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
+use Symfony\Component\HttpFoundation\Response;
+
 beforeEach(function (): void {
     Config::set('capell-frontend-authoring.enabled', true);
 });
@@ -41,6 +43,7 @@ function dockAllowFrontendAuthoringEdits(): void
 
 /**
  * @param  array<string, string>  $headers
+ * @return TestResponse<Response>
  */
 function dockPostSameOriginBeacon(string $url, array $headers = []): TestResponse
 {
@@ -55,6 +58,11 @@ function dockPostSameOriginBeacon(string $url, array $headers = []): TestRespons
     ] + $headers);
 }
 
+/**
+ * @template TResponse of \Symfony\Component\HttpFoundation\Response
+ *
+ * @param  TestResponse<TResponse>  $response
+ */
 function dockScriptFrom(TestResponse $response): string
 {
     $script = $response->json('scripts.0');

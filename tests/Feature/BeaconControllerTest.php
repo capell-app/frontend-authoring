@@ -12,6 +12,7 @@ use Capell\FrontendAuthoring\Actions\BuildAuthoringBannerContextAction;
 use Capell\FrontendAuthoring\Actions\BuildEditableRegionManifestAction;
 use Capell\HtmlCache\Http\Middleware\HtmlCacheMiddleware;
 use Capell\HtmlCache\Models\CachedModelUrl;
+use Capell\HtmlCache\Support\Cache\HtmlCachePublicationGuard;
 use Capell\HtmlCache\Support\Cache\PageCache;
 use Capell\Tests\Fixtures\Models\User;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -52,6 +53,7 @@ function allowFrontendAuthoringEditsForBeaconTests(): void
 
 /**
  * @param  array<string, string>  $headers
+ * @return TestResponse<Symfony\Component\HttpFoundation\Response>
  */
 function postSameOriginBeacon(string $url, array $headers = []): TestResponse
 {
@@ -424,6 +426,7 @@ it('keeps anonymous html cache hits viable after the browser calls the beacon', 
         Symfony\Component\HttpFoundation\Request::METHOD_GET,
     );
     app()->instance('request', $firstRequest);
+    resolve(HtmlCachePublicationGuard::class)->capture($firstRequest);
     resolve(PageCache::class)->cache(
         $firstRequest,
         response(
