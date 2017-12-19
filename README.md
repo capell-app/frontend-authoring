@@ -46,17 +46,63 @@ Screenshot contract: `docs/screenshots.json`.
 
 ## Technical Shape
 
-- Service providers: `Capell\FrontendAuthoring\Providers\FrontendAuthoringServiceProvider`.
-- Config files: `packages/frontend-authoring/config/capell-frontend-authoring.php`.
-- Livewire components: `EditRegionField`.
-- Route files: `packages/frontend-authoring/routes/web.php`.
-- Extension contracts: `EditableRegionApprovalWorkflow`, `EditableRegionEditorSurface`.
-- Actions: `AuthorizeEditableRegionAction`, `BuildAuthoringBannerContextAction`, `BuildBeaconResponseAction`, `BuildEditableRegionManifestAction`, `ClearAffectedCachedUrlsAction`, `CollectAffectedCachedUrlsAction`, `UpdateEditableRegionAction`, `ValidateEditableRegionPayloadAction`.
-- Data objects: `EditableRegionData`, `EditableRegionPayloadData`.
-- Manifest contributions: `route: Capell\FrontendAuthoring\Manifest\FrontendAuthoringRoutesContribution`.
-- Health checks: `Capell\FrontendAuthoring\Health\FrontendAuthoringHealthCheck`.
-- Blade views: `packages/frontend-authoring/resources/views/authoring/bootstrap-script.blade.php`, `packages/frontend-authoring/resources/views/components/page-data.blade.php`, `packages/frontend-authoring/resources/views/editor/filament-shell-assets.blade.php`, `packages/frontend-authoring/resources/views/editor/region.blade.php`, `packages/frontend-authoring/resources/views/livewire/edit-region-field.blade.php`.
-- Cache tags: `frontend-authoring`.
+### Service providers
+
+- `Capell\FrontendAuthoring\Providers\FrontendAuthoringServiceProvider`
+
+### Config files
+
+- `packages/frontend-authoring/config/capell-frontend-authoring.php`
+
+### Livewire components
+
+- `EditRegionField`
+
+### Route files
+
+- `packages/frontend-authoring/routes/web.php`
+
+### Extension contracts
+
+- `EditableRegionApprovalWorkflow`
+- `EditableRegionEditorSurface`
+
+### Actions
+
+- `AuthorizeEditableRegionAction`
+- `BuildAuthoringBannerContextAction`
+- `BuildBeaconResponseAction`
+- `BuildEditableRegionManifestAction`
+- `ClearAffectedCachedUrlsAction`
+- `CollectAffectedCachedUrlsAction`
+- `UpdateEditableRegionAction`
+- `ValidateEditableRegionPayloadAction`
+
+### Data objects
+
+- `EditableRegionData`
+- `EditableRegionPayloadData`
+
+### Manifest contributions
+
+- `route: Capell\FrontendAuthoring\Manifest\FrontendAuthoringRoutesContribution`
+
+### Health checks
+
+- `Capell\FrontendAuthoring\Health\FrontendAuthoringHealthCheck`
+
+### Blade views
+
+- `packages/frontend-authoring/resources/views/authoring/bootstrap-script.blade.php`
+- `packages/frontend-authoring/resources/views/components/page-data.blade.php`
+- `packages/frontend-authoring/resources/views/editor/filament-shell-assets.blade.php`
+- `packages/frontend-authoring/resources/views/editor/region.blade.php`
+- `packages/frontend-authoring/resources/views/livewire/edit-region-field.blade.php`
+
+### Cache tags
+
+- `frontend-authoring`
+
 
 ## Data Model
 
@@ -95,8 +141,7 @@ This package has no schema impact. It extends Capell through `route` contributio
 ## Quick Start
 
 1. Install the package: `composer require capell-app/frontend-authoring`.
-2. Review `config/capell-frontend-authoring.php` before enabling the package.
-3. Open `/` and confirm the public output renders without admin state.
+2. Open `/` and confirm the public output renders without admin state.
 
 ## Next Steps
 
