@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Capell\Core\Facades\CapellCore;
 use Capell\Core\Models\Language;
 use Capell\Core\Models\Page;
 use Capell\Core\Models\PageUrl;
@@ -13,16 +14,20 @@ use Capell\FrontendAuthoring\Actions\ClearAffectedCachedUrlsAction;
 use Capell\FrontendAuthoring\Actions\CollectAffectedCachedUrlsAction;
 use Capell\FrontendAuthoring\Actions\UpdateEditableRegionAction;
 use Capell\FrontendAuthoring\Data\EditableRegionPayloadData;
+use Capell\FrontendAuthoring\Enums\EditableRegionInputType;
+use Capell\FrontendAuthoring\Enums\EditableRegionSurface;
 use Capell\FrontendAuthoring\Http\Controllers\EditRegionController;
 use Capell\FrontendAuthoring\Support\EditableRegionSigner;
 use Capell\HtmlCache\Models\CachedModelUrl;
 use Capell\HtmlCache\Support\Cache\HtmlCachePathResolver;
 use Capell\PublishingStudio\Enums\WorkspaceStatusEnum;
 use Capell\PublishingStudio\Models\Workspace;
+use Capell\PublishingStudio\Providers\PublishingStudioServiceProvider;
 use Capell\PublishingStudio\WorkspaceRegistry;
 use Capell\Tests\Fixtures\Models\User;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
@@ -42,6 +47,7 @@ beforeEach(function (): void {
     Config::set('capell-frontend-authoring.enabled', true);
     Config::set('capell-frontend-authoring.workflow.require_approval', false);
     Config::set('capell-admin.auto_refresh_cache', false);
+    CapellCore::forcePackageInstalled(PublishingStudioServiceProvider::$packageName);
 });
 
 function bindEditableRegionAdminAccess(bool $isAdmin): void
@@ -122,7 +128,11 @@ function editableRegionPayload(Translation $translation, string $field = 'title'
         recordKey: (int) $translation->getKey(),
         field: $field,
         label: $field === 'content' ? 'Page content' : ($field === 'title' ? 'Page title' : 'Page description'),
-        type: $field === 'content' ? 'html' : ($field === 'title' ? 'text' : 'textarea'),
+        type: match ($field) {
+            'content' => EditableRegionInputType::Html,
+            'title' => EditableRegionInputType::Text,
+            default => EditableRegionInputType::Textarea,
+        },
         selector: $field === 'content'
             ? config('capell-frontend-authoring.selectors.page_content', '#main .content-component:first-of-type')
             : config('capell-frontend-authoring.selectors.page_title', '#main h1:first-of-type'),
@@ -339,9 +349,25 @@ it('saves text rich html and meta edits while clearing every affected cached pag
     ],
 ]);
 
+it('stores admin-authored content html exactly according to the trusted admin policy', function (): void {
+    $user = User::factory()->create();
+    actingAs($user);
+    allowEditableRegionEdits();
+
+    $translation = createEditableRegionTranslation();
+    $html = '<section data-test="trusted"><script>window.__adminHtml = true;</script><p>Admin-authored HTML</p></section>';
+
+    UpdateEditableRegionAction::run(editableRegionPayload($translation, 'content'), $html, $user);
+
+    expect($translation->refresh()->content)->toBe($html)
+        ->and(config('capell-frontend-authoring.html_policy'))->toBe('trusted_admin_raw');
+});
+
 it('saves inline edits into an approval workspace and returns a preview redirect when approval is required', function (): void {
     Config::set('capell-frontend-authoring.workflow.require_approval', true);
+    CapellCore::forcePackageInstalled(PublishingStudioServiceProvider::$packageName);
     ensureEditableRegionWorkflowTables();
+    WorkspaceRegistry::reset();
     WorkspaceRegistry::register(Translation::class);
 
     $user = User::factory()->create();
@@ -368,7 +394,55 @@ it('saves inline edits into an approval workspace and returns a preview redirect
         ->and($draftTranslation->title)->toBe('Draft title');
 });
 
-function ensureEditableRegionWorkflowTables(): void
+it('rejects approval workspace saves when publishing studio is unavailable', function (): void {
+    Config::set('capell-frontend-authoring.workflow.require_approval', true);
+    CapellCore::forcePackageInstalled(PublishingStudioServiceProvider::$packageName, false);
+    ensureEditableRegionWorkflowTables();
+    WorkspaceRegistry::reset();
+    WorkspaceRegistry::register(Translation::class);
+
+    $user = User::factory()->create();
+    actingAs($user);
+    allowEditableRegionEdits();
+
+    $translation = createEditableRegionTranslation();
+
+    try {
+        UpdateEditableRegionAction::run(editableRegionPayload($translation, 'title'), 'Draft title', $user);
+    } catch (HttpException $httpException) {
+        expect($httpException->getStatusCode())->toBe(409);
+        $translation->refresh();
+
+        expect($translation->title)->toBe('Original title')
+            ->and(Workspace::query()->count())->toBe(0);
+
+        return;
+    }
+
+    throw new RuntimeException('Expected publishing studio unavailable saves to abort with HTTP 409.');
+});
+
+it('surfaces publishing studio approval failures instead of forcing an in review fallback', function (): void {
+    Config::set('capell-frontend-authoring.workflow.require_approval', true);
+    CapellCore::forcePackageInstalled(PublishingStudioServiceProvider::$packageName);
+    ensureEditableRegionWorkflowTables(includeApprovalTable: false);
+    WorkspaceRegistry::reset();
+    WorkspaceRegistry::register(Translation::class);
+
+    $user = User::factory()->create();
+    actingAs($user);
+    allowEditableRegionEdits();
+    Route::get('/workflow-preview-stub', fn (): string => 'preview')->name('capell-frontend.home');
+
+    $translation = createEditableRegionTranslation();
+
+    expect(fn (): array => UpdateEditableRegionAction::run(editableRegionPayload($translation, 'title'), 'Draft title', $user))
+        ->toThrow(QueryException::class);
+
+    expect(DB::table('preview_links')->count())->toBe(0);
+});
+
+function ensureEditableRegionWorkflowTables(bool $includeApprovalTable = true): void
 {
     Relation::morphMap([
         'workspace' => Workspace::class,
@@ -432,7 +506,7 @@ function ensureEditableRegionWorkflowTables(): void
         });
     }
 
-    if (! Schema::hasTable('workspace_approvals')) {
+    if ($includeApprovalTable && ! Schema::hasTable('workspace_approvals')) {
         Schema::create('workspace_approvals', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('workspace_id');
@@ -514,4 +588,72 @@ it('protects the edit region route with authentication admin access and signed u
 
     $tamperedUrl = str_replace('signature=', 'signature=invalid', $signedUrl);
     getJson($tamperedUrl)->assertForbidden();
+});
+
+it('renders package media editor regions through the registered media surface', function (): void {
+    $translation = createEditableRegionTranslation();
+    $page = $translation->translatable;
+    assert($page instanceof Page);
+
+    $pageUrl = PageUrl::query()
+        ->where('pageable_type', $page->getMorphClass())
+        ->where('pageable_id', $page->getKey())
+        ->firstOrFail();
+
+    app()->bind('frontend-authoring-test.media-region', fn (): callable => fn (PageUrl $resolvedPageUrl): array => [
+        new EditableRegionPayloadData(
+            model: Translation::class,
+            recordKey: (int) $translation->getKey(),
+            field: 'meta.hero_image',
+            label: 'Hero image',
+            type: EditableRegionInputType::Text,
+            selector: '[data-edit-hero-image]',
+            currentUrl: $resolvedPageUrl->full_url,
+            pageUrlId: (int) $resolvedPageUrl->getKey(),
+            siteId: (int) $resolvedPageUrl->site_id,
+            languageId: (int) $resolvedPageUrl->language_id,
+            regionKey: 'test.hero-image',
+            surface: EditableRegionSurface::Media,
+            target: 'hero-image',
+            description: 'Replace the hero image.',
+            context: ['collection' => 'hero'],
+        ),
+    ]);
+    app()->tag('frontend-authoring-test.media-region', 'capell-frontend-authoring:editable-regions');
+
+    $encodedPayload = resolve(EditableRegionSigner::class)->encode(
+        new EditableRegionPayloadData(
+            model: Translation::class,
+            recordKey: (int) $translation->getKey(),
+            field: 'meta.hero_image',
+            label: 'Hero image',
+            type: EditableRegionInputType::Text,
+            selector: '[data-edit-hero-image]',
+            currentUrl: $pageUrl->full_url,
+            pageUrlId: (int) $pageUrl->getKey(),
+            siteId: (int) $pageUrl->site_id,
+            languageId: (int) $pageUrl->language_id,
+            regionKey: 'test.hero-image',
+            surface: EditableRegionSurface::Media,
+            target: 'hero-image',
+            description: 'Replace the hero image.',
+            context: ['collection' => 'hero'],
+        ),
+    );
+    $user = User::factory()->create();
+
+    bindEditableRegionAdminAccess(true);
+    allowEditableRegionEdits();
+
+    $request = Request::create('/authoring/regions/' . $encodedPayload);
+    $request->setUserResolver(fn (): User => $user);
+
+    $view = resolve(EditRegionController::class)->__invoke($request, $encodedPayload);
+
+    expect($view->name())->toBe('capell::editor.region')
+        ->and($view->getData())->toMatchArray([
+            'payload' => $encodedPayload,
+            'title' => 'Hero image',
+            'description' => 'Replace the hero image.',
+        ]);
 });
