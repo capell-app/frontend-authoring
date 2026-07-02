@@ -49,7 +49,7 @@ composer require \
   capell-app/core \
   capell-app/admin \
   capell-app/frontend \
-  capell-app/theme-foundation \
+  capell-app/foundation-theme \
   capell-app/frontend-authoring
 ```
 
