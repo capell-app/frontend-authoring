@@ -60,7 +60,7 @@ The `regionKey` must be stable for the current page and field. Signed editor rou
 | `capell-frontend.beacon`         | `POST /beacon`                     | Resolves the current URL and returns authoring bootstrap only for authenticated admins. |
 | `capell-frontend.authoring.edit` | `GET /authoring/regions/{payload}` | Opens one signed editor iframe for one editable field.                                  |
 
-`EditableRegionSigner` signs the payload with `app.key` and creates a temporary signed route for 15 minutes. The payload includes model class, record key, field path, field type, selector, current URL, page URL ID, site ID, language ID, and stable region key.
+`EditableRegionSigner` signs the payload with `app.key` and creates a temporary signed route for 15 minutes. Laravel-style `base64:` keys are decoded before HMAC signing so signatures use the same underlying key material as the application encrypter. Rotating `app.key` invalidates existing editable-region payloads and signed editor URLs; admins should reload the public page after rotation to receive fresh payloads. The payload includes model class, record key, field path, field type, selector, current URL, page URL ID, site ID, language ID, and stable region key.
 
 ## Cache Invalidation
 
