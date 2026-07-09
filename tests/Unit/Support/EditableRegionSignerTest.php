@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Capell\FrontendAuthoring\Data\EditableRegionPayloadData;
 use Capell\FrontendAuthoring\Enums\EditableRegionInputType;
 use Capell\FrontendAuthoring\Support\EditableRegionSigner;
+use Illuminate\Support\Facades\Config;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 function frontendAuthoringSignerPayload(): EditableRegionPayloadData
@@ -144,4 +145,40 @@ it('rejects a payload whose data was tampered after signing', function (): void 
 
     expect(fn (): EditableRegionPayloadData => $signer->decode($tampered))
         ->toThrow(HttpException::class);
+});
+
+it('uses the decoded Laravel base64 application key for signatures', function (): void {
+    Config::set('app.key', 'base64:' . base64_encode(str_repeat('k', 32)));
+
+    $signer = new EditableRegionSigner;
+    $payload = frontendAuthoringSignerPayload();
+    $encoded = $signer->encode($payload);
+
+    $decodedEnvelope = json_decode(
+        (string) base64_decode(strtr($encoded, '-_', '+/'), true),
+        associative: true,
+        flags: JSON_THROW_ON_ERROR,
+    );
+
+    expect($decodedEnvelope['signature'])
+        ->toBe(hash_hmac('sha256', json_encode($payload->toArray(), JSON_THROW_ON_ERROR), str_repeat('k', 32)))
+        ->not->toBe(hash_hmac('sha256', json_encode($payload->toArray(), JSON_THROW_ON_ERROR), (string) config('app.key')));
+});
+
+it('continues to support plain application keys for signatures', function (): void {
+    Config::set('app.key', 'plain-frontend-authoring-key');
+
+    $signer = new EditableRegionSigner;
+    $payload = frontendAuthoringSignerPayload();
+    $encoded = $signer->encode($payload);
+
+    $decodedEnvelope = json_decode(
+        (string) base64_decode(strtr($encoded, '-_', '+/'), true),
+        associative: true,
+        flags: JSON_THROW_ON_ERROR,
+    );
+
+    expect($decodedEnvelope['signature'])
+        ->toBe(hash_hmac('sha256', json_encode($payload->toArray(), JSON_THROW_ON_ERROR), 'plain-frontend-authoring-key'))
+        ->and($signer->decode($encoded)->toArray())->toBe($payload->toArray());
 });
