@@ -76,6 +76,19 @@ final class EditableRegionSigner
      */
     private function signatureFor(array $data): string
     {
-        return hash_hmac('sha256', json_encode($data, JSON_THROW_ON_ERROR), (string) config('app.key'));
+        return hash_hmac('sha256', json_encode($data, JSON_THROW_ON_ERROR), $this->signingKey());
+    }
+
+    private function signingKey(): string
+    {
+        $key = (string) config('app.key');
+
+        if (! str_starts_with($key, 'base64:')) {
+            return $key;
+        }
+
+        $decodedKey = base64_decode(substr($key, 7), true);
+
+        return is_string($decodedKey) ? $decodedKey : $key;
     }
 }
