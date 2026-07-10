@@ -10,12 +10,17 @@ use Capell\Core\Models\SiteDomain;
 use Capell\Frontend\Contracts\AdminAccessCheckerInterface;
 use Capell\FrontendAuthoring\Actions\BuildAuthoringBannerContextAction;
 use Capell\FrontendAuthoring\Actions\BuildEditableRegionManifestAction;
+use Capell\HtmlCache\Http\Middleware\HtmlCacheMiddleware;
 use Capell\HtmlCache\Models\CachedModelUrl;
+use Capell\HtmlCache\Support\Cache\PageCache;
 use Capell\Tests\Fixtures\Models\User;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 
 use function Pest\Laravel\actingAs;
@@ -23,6 +28,8 @@ use function Pest\Laravel\postJson;
 
 beforeEach(function (): void {
     Config::set('capell-frontend-authoring.enabled', true);
+    Config::set('capell-html-cache.enabled', true);
+    Config::set('capell-html-cache.write_enabled', true);
 });
 
 function fakeAdminAccessChecker(bool $isAdmin = true): void
@@ -79,7 +86,7 @@ it('returns 404 if no site domain', function (): void {
     $response->assertStatus(404);
 });
 
-it('returns only csrf token for authenticated non-admin users', function (): void {
+it('returns no authoring payload for authenticated non-admin users', function (): void {
     $user = User::factory()->create(['name' => 'Test User']);
     actingAs($user);
 
@@ -90,9 +97,7 @@ it('returns only csrf token for authenticated non-admin users', function (): voi
     $response = postSameOriginBeacon($siteDomain->full_url);
 
     $response->assertOk();
-    $response->assertJsonStructure([
-        'csrf_token',
-    ]);
+    $response->assertExactJson([]);
     $response->assertJsonMissingPath('user');
 });
 
@@ -306,7 +311,7 @@ it('does not return authoring scripts for cross-origin admin beacons', function 
     ]);
 
     $response->assertOk();
-    $response->assertJsonStructure(['csrf_token']);
+    $response->assertExactJson([]);
     $response->assertJsonMissingPath('scripts');
     $response->assertJsonMissingPath('user');
 
@@ -344,7 +349,7 @@ it('does not return authoring scripts when the posted url origin differs from th
     ]);
 
     $response->assertOk();
-    $response->assertJsonStructure(['csrf_token']);
+    $response->assertExactJson([]);
     $response->assertJsonMissingPath('scripts');
     $response->assertJsonMissingPath('user');
 
@@ -382,7 +387,7 @@ it('does not return authoring scripts or metadata for non-admin authenticated us
         ->not->toContain('meta.description');
 });
 
-it('returns only csrf token for guest', function (): void {
+it('returns no authoring payload or session cookie for guests', function (): void {
     $site = Site::factory()->create();
     $language = Language::factory()->create();
     $siteDomain = SiteDomain::factory()->for($site)->for($language)->create();
@@ -390,8 +395,10 @@ it('returns only csrf token for guest', function (): void {
     $response = postSameOriginBeacon($siteDomain->full_url);
 
     $response->assertOk();
-    $response->assertJsonStructure(['csrf_token']);
+    $response->assertExactJson([]);
     $response->assertJsonMissing(['user']);
+
+    expect($response->headers->getCookies())->toBe([]);
 
     expect($response->getContent())
         ->not->toContain('CapellFrontendAuthoring')
@@ -399,6 +406,53 @@ it('returns only csrf token for guest', function (): void {
         ->not->toContain('edit_url')
         ->not->toContain('recordKey')
         ->not->toContain('meta.description');
+});
+
+it('keeps anonymous html cache hits viable after the browser calls the beacon', function (): void {
+    Storage::fake('page_cache');
+
+    $site = Site::factory()->create();
+    $language = Language::factory()->create();
+    SiteDomain::factory()->for($site)->for($language)->create([
+        'scheme' => 'https',
+        'domain' => 'cache-composition.test',
+        'path' => null,
+    ]);
+
+    $firstRequest = Request::create(
+        'https://cache-composition.test/cache-composition',
+        Symfony\Component\HttpFoundation\Request::METHOD_GET,
+    );
+    app()->instance('request', $firstRequest);
+    resolve(PageCache::class)->cache(
+        $firstRequest,
+        response(
+            '<html><body>Cache composition</body></html>',
+            200,
+            ['Content-Type' => 'text/html'],
+        ),
+    );
+
+    expect(resolve(PageCache::class)->getCachePage($firstRequest))->toContain('Cache composition');
+
+    $beacon = postSameOriginBeacon('https://cache-composition.test/cache-composition');
+
+    $beacon->assertOk()->assertExactJson([]);
+    expect($beacon->headers->getCookies())->toBe([]);
+
+    $secondRequest = Request::create(
+        'https://cache-composition.test/cache-composition',
+        Symfony\Component\HttpFoundation\Request::METHOD_GET,
+    );
+    app()->instance('request', $secondRequest);
+    $secondPage = resolve(HtmlCacheMiddleware::class)->handle(
+        $secondRequest,
+        static fn (): Response => response('origin response', 200, ['Content-Type' => 'text/html']),
+    );
+
+    expect($secondPage->isOk())->toBeTrue()
+        ->and($secondPage->headers->get('X-Frontend-Cache'))->toBe('HIT')
+        ->and($secondPage->headers->getCookies())->toBe([]);
 });
 
 it('rejects oversized beacon urls', function (): void {

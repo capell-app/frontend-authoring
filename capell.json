@@ -60,7 +60,7 @@
         "authoring-surface",
         "preview-only",
         "beacon",
-        "cache-blocking"
+        "beacon-session-free"
     ],
     "security": {
         "riskTier": "critical",
@@ -103,10 +103,15 @@
         "adminQueryBudget": 0,
         "cacheTags": ["frontend-authoring"],
         "cacheSafety": {
-            "cacheable": false,
+            "cacheable": true,
             "variesBy": ["site", "locale"],
             "sensitiveOutput": false,
-            "invalidationSources": [],
+            "invalidationSources": [
+                {
+                    "model": "Capell\\Core\\Models\\Page",
+                    "events": ["saved", "deleted"]
+                }
+            ],
             "queueInvalidation": true
         }
     },
