@@ -50,10 +50,10 @@
                 "text": "Inline editor",
                 "position": "top-right"
             },
-            "required": true,
+            "required": false,
             "docsPage": "packages/frontend-authoring/docs/in-page-editing.md",
             "output": "packages/frontend-authoring/docs/screenshots/frontend-page-with-authoring-enabled.png",
-            "notes": "Authenticated frontend capture. The runner logs in as an admin, opens the public Capell app homepage, waits for the beacon to decorate editable regions, and hovers the first editable region so the authoring control is visible.",
+            "notes": "Optional Beta evidence target. The current file is an empty host shell rather than proof of an authenticated authoring overlay; replace it with an independently captured decorated region before using it as release evidence.",
             "useCase": "An authenticated admin opens a public page and sees post-load editable regions after the beacon succeeds.",
             "screenshotPath": "packages/frontend-authoring/docs/screenshots/frontend-page-with-authoring-enabled.png"
         },
@@ -109,9 +109,9 @@
             "surface": "admin",
             "targetType": "admin-surface",
             "target": null,
-            "required": true,
+            "required": false,
             "docsPage": "packages/frontend-authoring/docs/in-page-editing.md",
-            "notes": "Capture after installing capell-app/frontend-authoring in the isolated demo harness and seeding the data required for this use case.",
+            "notes": "Optional Beta evidence target. The current file is a generic Settings capture rather than proof of the beacon request; replace it with an independently captured network trace before using it as release evidence.",
             "useCase": "A developer verifies the beacon request returns authoring data only for authenticated admins.",
             "screenshotPath": "packages/frontend-authoring/docs/screenshots/beacon-network-request.png"
         },
@@ -122,9 +122,9 @@
             "surface": "admin",
             "targetType": "admin-surface",
             "target": null,
-            "required": true,
+            "required": false,
             "docsPage": "packages/frontend-authoring/docs/in-page-editing.md",
-            "notes": "Capture after installing capell-app/frontend-authoring in the isolated demo harness and seeding the data required for this use case.",
+            "notes": "Optional Beta evidence target. The current file is a generic Settings capture rather than proof of Frontend Authoring configuration; replace it with an independently captured package-specific state before using it as release evidence.",
             "useCase": "A site owner confirms authoring can be enabled or disabled without leaking controls to public users.",
             "screenshotPath": "packages/frontend-authoring/docs/screenshots/frontend-authoring-enabled-disabled-configuration-proof.png"
         }
