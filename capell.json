@@ -4,8 +4,8 @@
     "slug": "frontend-authoring",
     "displayName": "Frontend Authoring",
     "kind": "package",
-    "capellApiVersion": "^4.0",
-    "version": "4.x-dev",
+    "capellApiVersion": "^1.0",
+    "version": "1.x-dev",
     "description": "In-page (frontend) editing for Capell: an admin-only beacon adds inline edit controls to live pages without leaking any editor markup or signed URLs into public or cached output.",
     "product": {
         "group": "Capell Foundation",
@@ -60,7 +60,7 @@
         "authoring-surface",
         "preview-only",
         "beacon",
-        "cache-blocking"
+        "beacon-session-free"
     ],
     "security": {
         "riskTier": "critical",
@@ -103,10 +103,15 @@
         "adminQueryBudget": 0,
         "cacheTags": ["frontend-authoring"],
         "cacheSafety": {
-            "cacheable": false,
+            "cacheable": true,
             "variesBy": ["site", "locale"],
             "sensitiveOutput": false,
-            "invalidationSources": [],
+            "invalidationSources": [
+                {
+                    "model": "Capell\\Core\\Models\\Page",
+                    "events": ["saved", "deleted"]
+                }
+            ],
             "queueInvalidation": true
         }
     },

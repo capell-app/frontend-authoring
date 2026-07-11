@@ -24,9 +24,7 @@ final class BuildBeaconResponseAction
 
     public function handle(BeaconRequest $request): JsonResponse
     {
-        $data = [
-            'csrf_token' => csrf_token(),
-        ];
+        $data = [];
         $postedUrl = $this->postedUrl($request);
 
         // Anonymous/non-same-origin beacons must stay O(1) and never resolve page data.
