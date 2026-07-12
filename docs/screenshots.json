@@ -1,0 +1,132 @@
+{
+    "package": "frontend-authoring",
+    "composerName": "capell-app/frontend-authoring",
+    "generatedFor": "deployment-screenshot-runner",
+    "requiresInstalledPackage": true,
+    "composerRequires": [
+        "capell-app/core",
+        "capell-app/admin",
+        "capell-app/frontend",
+        "capell-app/theme-foundation",
+        "capell-app/frontend-authoring"
+    ],
+    "outputDirectory": "packages/frontend-authoring/docs/screenshots",
+    "browserTests": [
+        {
+            "id": "anonymous-users-receive-no-authoring-surface",
+            "entry": "frontend-page-with-authoring-enabled",
+            "actor": "anonymous",
+            "assertions": [
+                "no CapellFrontendAuthoring global",
+                "no capell-authoring DOM",
+                "no edit_url, recordKey, model, field path, selector, label, or signed URL in the response or DOM"
+            ]
+        },
+        {
+            "id": "admin-can-open-single-field-editor",
+            "entry": "frontend-page-with-authoring-enabled",
+            "actor": "admin",
+            "assertions": [
+                "beacon returns an authoring bootstrap script",
+                "page title edit control appears after the beacon runs",
+                "clicking the control opens a same-origin signed iframe",
+                "iframe renders exactly one Filament field"
+            ]
+        }
+    ],
+    "entries": [
+        {
+            "id": "frontend-page-with-authoring-enabled",
+            "title": "Frontend page with authoring enabled for admins.",
+            "package": "frontend-authoring",
+            "surface": "frontend",
+            "user": "admin",
+            "targetType": "frontend-url",
+            "target": null,
+            "url": "/",
+            "waitFor": ".capell-authoring-region",
+            "hover": ".capell-authoring-region",
+            "overlay": {
+                "text": "Inline editor",
+                "position": "top-right"
+            },
+            "required": false,
+            "docsPage": "packages/frontend-authoring/docs/in-page-editing.md",
+            "output": "packages/frontend-authoring/docs/screenshots/frontend-page-with-authoring-enabled.png",
+            "notes": "Optional Beta evidence target. The current file is an empty host shell rather than proof of an authenticated authoring overlay; replace it with an independently captured decorated region before using it as release evidence.",
+            "useCase": "An authenticated admin opens a public page and sees post-load editable regions after the beacon succeeds.",
+            "screenshotPath": "packages/frontend-authoring/docs/screenshots/frontend-page-with-authoring-enabled.png"
+        },
+        {
+            "id": "capell-app-frontend-authoring-working",
+            "title": "Capell app frontend authoring working on the public homepage.",
+            "package": "frontend-authoring",
+            "surface": "frontend",
+            "user": "admin",
+            "targetType": "frontend-url",
+            "target": null,
+            "url": "/",
+            "waitFor": ".capell-authoring-region",
+            "hover": ".capell-authoring-region",
+            "overlay": {
+                "text": "Inline editor",
+                "position": "top-right"
+            },
+            "required": true,
+            "docsPage": "packages/frontend-authoring/docs/in-page-editing.md",
+            "output": "packages/frontend-authoring/docs/screenshots/capell-app-frontend-authoring-working.png",
+            "notes": "Documentation proof that capell-app renders the frontend authoring package working: an authenticated admin beacon decorates the public homepage with editable regions and visible edit controls.",
+            "useCase": "An authenticated admin verifies inline authoring controls against a real Capell app homepage.",
+            "screenshotPath": "packages/frontend-authoring/docs/screenshots/capell-app-frontend-authoring-working.png"
+        },
+        {
+            "id": "capell-app-frontend-authoring-mobile",
+            "title": "Capell app frontend authoring working on mobile.",
+            "package": "frontend-authoring",
+            "surface": "frontend",
+            "user": "admin",
+            "targetType": "frontend-url",
+            "target": null,
+            "url": "/",
+            "waitFor": ".capell-authoring-region",
+            "hover": ".capell-authoring-region",
+            "overlay": {
+                "text": "Inline editor",
+                "position": "bottom-center"
+            },
+            "viewport": "mobile",
+            "required": true,
+            "docsPage": "packages/frontend-authoring/docs/in-page-editing.md",
+            "output": "packages/frontend-authoring/docs/screenshots/capell-app-frontend-authoring-mobile.png",
+            "notes": "Mobile proof that the authoring overlay works against the Capell app frontend without adding public authoring metadata to cached HTML.",
+            "useCase": "An authenticated admin verifies the authoring overlay remains usable on a mobile viewport.",
+            "screenshotPath": "packages/frontend-authoring/docs/screenshots/capell-app-frontend-authoring-mobile.png"
+        },
+        {
+            "id": "beacon-network-request",
+            "title": "Beacon network request.",
+            "package": "frontend-authoring",
+            "surface": "admin",
+            "targetType": "admin-surface",
+            "target": null,
+            "required": false,
+            "docsPage": "packages/frontend-authoring/docs/in-page-editing.md",
+            "notes": "Optional Beta evidence target. The current file is a generic Settings capture rather than proof of the beacon request; replace it with an independently captured network trace before using it as release evidence.",
+            "useCase": "A developer verifies the beacon request returns authoring data only for authenticated admins.",
+            "screenshotPath": "packages/frontend-authoring/docs/screenshots/beacon-network-request.png"
+        },
+        {
+            "id": "frontend-authoring-enabled-disabled-configuration-proof",
+            "title": "Frontend authoring enabled/disabled configuration proof.",
+            "package": "frontend-authoring",
+            "surface": "admin",
+            "targetType": "admin-surface",
+            "target": null,
+            "required": false,
+            "docsPage": "packages/frontend-authoring/docs/in-page-editing.md",
+            "notes": "Optional Beta evidence target. The current file is a generic Settings capture rather than proof of Frontend Authoring configuration; replace it with an independently captured package-specific state before using it as release evidence.",
+            "useCase": "A site owner confirms authoring can be enabled or disabled without leaking controls to public users.",
+            "screenshotPath": "packages/frontend-authoring/docs/screenshots/frontend-authoring-enabled-disabled-configuration-proof.png"
+        }
+    ]
+}
