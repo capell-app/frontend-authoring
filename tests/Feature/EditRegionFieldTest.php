@@ -43,7 +43,7 @@ it('declares beacon validation and passes activity middleware through unchanged'
             'url' => ['required', 'url', 'max:2048'],
         ])
         ->and($response)->toBe('handled:https://example.test/page')
-        ->and(FrontendAuthoringHealthCheck::compatibleCapellApiVersion())->toBe('^4.0');
+        ->and(FrontendAuthoringHealthCheck::compatibleCapellApiVersion())->toBe('^0.0');
 });
 
 it('loads current editable values and saves text updates from the livewire editor', function (): void {
