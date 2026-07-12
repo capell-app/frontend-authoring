@@ -2,7 +2,7 @@
 
 <!-- prettier-ignore-start -->
 
-## What This Extension Adds
+## What This Plugin Adds
 
 Frontend Authoring is an **Available**, **No schema impact** Capell package in the **Capell Foundation** product group. It ships as `capell-app/frontend-authoring` and extends these surfaces: frontend, console.
 
@@ -29,11 +29,15 @@ Status details:
 
 Screenshot contract: `docs/screenshots.json`.
 
-- Frontend page with authoring enabled for admins (frontend, required).
+![Capell app frontend authoring working on the public homepage](docs/screenshots/capell-app-frontend-authoring-working.png)
+
+![Capell app frontend authoring working on mobile](docs/screenshots/capell-app-frontend-authoring-mobile.png)
+
+- Frontend page with authoring enabled for admins (frontend, optional).
 - Capell app frontend authoring working on the public homepage (frontend, required).
 - Capell app frontend authoring working on mobile (frontend, required).
-- Beacon network request (admin, required).
-- Frontend authoring enabled/disabled configuration proof (admin, required).
+- Beacon network request (admin, optional).
+- Frontend authoring enabled/disabled configuration proof (admin, optional).
 
 ## Technical Shape
 
