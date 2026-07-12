@@ -5,9 +5,9 @@
     "license": "proprietary",
     "require": {
         "php": "^8.4",
-        "capell-app/admin": "^1.0 || 1.x-dev",
-        "capell-app/frontend": "^1.0 || 1.x-dev",
-        "capell-app/html-cache": "^1.0 || 1.x-dev",
+        "capell-app/admin": "^0.0 || 0.0.x-dev",
+        "capell-app/frontend": "^0.0 || 0.0.x-dev",
+        "capell-app/html-cache": "^0.0 || 0.0.x-dev",
         "spatie/laravel-package-tools": "^1.14"
     },
     "autoload": {
@@ -27,7 +27,7 @@
             ]
         },
         "branch-alias": {
-            "dev-main": "1.x-dev"
+            "dev-main": "0.0.x-dev"
         }
     },
     "homepage": "https://github.com/capell-app/frontend-authoring",
