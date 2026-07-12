@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Route;
 
 it('reports a compatible capell api version', function (): void {
-    expect(FrontendAuthoringHealthCheck::compatibleCapellApiVersion())->toBe('^0.0');
+    expect(FrontendAuthoringHealthCheck::compatibleCapellApiVersion())->toBe('^4.0');
 });
 
 it('runs real diagnostics returning check results', function (): void {
