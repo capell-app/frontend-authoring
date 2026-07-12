@@ -4,8 +4,8 @@
     "slug": "frontend-authoring",
     "displayName": "Frontend Authoring",
     "kind": "package",
-    "capellApiVersion": "^4.0",
-    "version": "0.0.x-dev",
+    "capellApiVersion": "^1.0",
+    "version": "1.x-dev",
     "description": "In-page (frontend) editing for Capell: an admin-only beacon adds inline edit controls to live pages without leaking any editor markup or signed URLs into public or cached output.",
     "product": {
         "group": "Capell Foundation",
