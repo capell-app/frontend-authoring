@@ -5,9 +5,9 @@
     "license": "proprietary",
     "require": {
         "php": "^8.4",
-        "capell-app/admin": "^1.0",
-        "capell-app/frontend": "^1.0",
-        "capell-app/html-cache": "^1.0",
+        "capell-app/admin": "^4.0",
+        "capell-app/frontend": "^4.0",
+        "capell-app/html-cache": "^4.0",
         "spatie/laravel-package-tools": "^1.14"
     },
     "autoload": {
