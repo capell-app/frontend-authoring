@@ -8,6 +8,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\StartSession;
 use Symfony\Component\HttpFoundation\Response;
+use UnexpectedValueException;
 
 final readonly class ResumeExistingAuthoringSession
 {
@@ -23,9 +24,21 @@ final readonly class ResumeExistingAuthoringSession
             : null;
 
         if (! is_string($cookieValue) || $cookieValue === '') {
-            return $next($request);
+            $response = $next($request);
+
+            if (! $response instanceof Response) {
+                throw new UnexpectedValueException('Authoring session middleware must return an HTTP response.');
+            }
+
+            return $response;
         }
 
-        return $this->startSession->handle($request, $next);
+        $response = $this->startSession->handle($request, $next);
+
+        if (! $response instanceof Response) {
+            throw new UnexpectedValueException('Session middleware must return an HTTP response.');
+        }
+
+        return $response;
     }
 }

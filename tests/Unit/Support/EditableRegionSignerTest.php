@@ -101,11 +101,7 @@ it('rejects a payload whose signature does not match the data', function (): voi
 
     $encoded = $signer->encode($payload);
 
-    $decodedEnvelope = json_decode(
-        (string) base64_decode(strtr($encoded, '-_', '+/'), true),
-        associative: true,
-        flags: JSON_THROW_ON_ERROR,
-    );
+    $decodedEnvelope = frontendAuthoringSignerDecodeEnvelope($encoded);
     $decodedEnvelope['signature'] = str_repeat('0', strlen((string) $decodedEnvelope['signature']));
     $tampered = frontendAuthoringSignerEncodeEnvelope($decodedEnvelope);
 
@@ -117,11 +113,7 @@ it('rejects a payload with a truncated signature', function (): void {
     $signer = new EditableRegionSigner;
     $payload = frontendAuthoringSignerPayload();
 
-    $decodedEnvelope = json_decode(
-        (string) base64_decode(strtr($signer->encode($payload), '-_', '+/'), true),
-        associative: true,
-        flags: JSON_THROW_ON_ERROR,
-    );
+    $decodedEnvelope = frontendAuthoringSignerDecodeEnvelope($signer->encode($payload));
     $decodedEnvelope['signature'] = substr((string) $decodedEnvelope['signature'], 0, -1);
     $tampered = frontendAuthoringSignerEncodeEnvelope($decodedEnvelope);
 
@@ -135,11 +127,7 @@ it('rejects a payload whose data was tampered after signing', function (): void 
 
     $encoded = $signer->encode($payload);
 
-    $decodedEnvelope = json_decode(
-        (string) base64_decode(strtr($encoded, '-_', '+/'), true),
-        associative: true,
-        flags: JSON_THROW_ON_ERROR,
-    );
+    $decodedEnvelope = frontendAuthoringSignerDecodeEnvelope($encoded);
     $decodedEnvelope['data']['field'] = 'content';
     $tampered = frontendAuthoringSignerEncodeEnvelope($decodedEnvelope);
 
@@ -154,11 +142,7 @@ it('uses the decoded Laravel base64 application key for signatures', function ()
     $payload = frontendAuthoringSignerPayload();
     $encoded = $signer->encode($payload);
 
-    $decodedEnvelope = json_decode(
-        (string) base64_decode(strtr($encoded, '-_', '+/'), true),
-        associative: true,
-        flags: JSON_THROW_ON_ERROR,
-    );
+    $decodedEnvelope = frontendAuthoringSignerDecodeEnvelope($encoded);
 
     expect($decodedEnvelope['signature'])
         ->toBe(hash_hmac('sha256', json_encode($payload->toArray(), JSON_THROW_ON_ERROR), str_repeat('k', 32)))
@@ -172,13 +156,29 @@ it('continues to support plain application keys for signatures', function (): vo
     $payload = frontendAuthoringSignerPayload();
     $encoded = $signer->encode($payload);
 
-    $decodedEnvelope = json_decode(
-        (string) base64_decode(strtr($encoded, '-_', '+/'), true),
-        associative: true,
-        flags: JSON_THROW_ON_ERROR,
-    );
+    $decodedEnvelope = frontendAuthoringSignerDecodeEnvelope($encoded);
 
     expect($decodedEnvelope['signature'])
         ->toBe(hash_hmac('sha256', json_encode($payload->toArray(), JSON_THROW_ON_ERROR), 'plain-frontend-authoring-key'))
         ->and($signer->decode($encoded)->toArray())->toBe($payload->toArray());
 });
+
+/** @return array{data: array<string, mixed>, signature: string} */
+function frontendAuthoringSignerDecodeEnvelope(string $encoded): array
+{
+    $decoded = base64_decode(strtr($encoded, '-_', '+/'), true);
+    $envelope = is_string($decoded) ? json_decode($decoded, true, flags: JSON_THROW_ON_ERROR) : null;
+
+    if (! is_array($envelope) || ! is_array($envelope['data'] ?? null) || ! is_string($envelope['signature'] ?? null)) {
+        throw new RuntimeException('Expected a valid editable region envelope.');
+    }
+
+    if (array_filter(array_keys($envelope['data']), static fn (mixed $key): bool => ! is_string($key)) !== []) {
+        throw new RuntimeException('Expected editable region data keys to be strings.');
+    }
+
+    /** @var array<string, mixed> $data */
+    $data = $envelope['data'];
+
+    return ['data' => $data, 'signature' => $envelope['signature']];
+}

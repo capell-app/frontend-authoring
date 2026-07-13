@@ -535,6 +535,7 @@ function ensureEditableRegionWorkflowTables(bool $includeApprovalTable = true): 
             $table->id();
             $table->unsignedBigInteger('workspace_id');
             $table->string('token')->unique();
+            $table->char('token_hash', 64)->nullable()->unique();
             $table->nullableMorphs('issued_by');
             $table->timestamp('issued_at')->nullable();
             $table->timestamp('expires_at')->nullable();

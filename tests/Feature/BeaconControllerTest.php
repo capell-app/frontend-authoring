@@ -398,7 +398,7 @@ it('returns no authoring payload or session cookie for guests', function (): voi
     $response->assertExactJson([]);
     $response->assertJsonMissing(['user']);
 
-    expect($response->headers->getCookies())->toBe([]);
+    expect($response->baseResponse->headers->getCookies())->toBe([]);
 
     expect($response->getContent())
         ->not->toContain('CapellFrontendAuthoring')
@@ -438,7 +438,7 @@ it('keeps anonymous html cache hits viable after the browser calls the beacon', 
     $beacon = postSameOriginBeacon('https://cache-composition.test/cache-composition');
 
     $beacon->assertOk()->assertExactJson([]);
-    expect($beacon->headers->getCookies())->toBe([]);
+    expect($beacon->baseResponse->headers->getCookies())->toBe([]);
 
     $secondRequest = Request::create(
         'https://cache-composition.test/cache-composition',
