@@ -9,6 +9,7 @@ use Capell\FrontendAuthoring\Data\EditableRegionPayloadData;
 use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
+use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
@@ -16,6 +17,7 @@ use Lorisleiva\Actions\Concerns\AsObject;
  */
 class AuthorizeEditableRegionAction
 {
+    use AsFake;
     use AsObject;
 
     public function handle(AuthenticatableContract $user, EditableRegionPayloadData $payload, ?PageUrl $pageUrl = null): bool

@@ -9,10 +9,12 @@ use Capell\HtmlCache\Models\CachedModelUrl;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
+use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
 final class BuildAuthoringBannerContextAction
 {
+    use AsFake;
     use AsObject;
 
     /**

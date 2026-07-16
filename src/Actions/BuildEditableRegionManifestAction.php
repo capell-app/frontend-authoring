@@ -9,6 +9,7 @@ use Capell\FrontendAuthoring\Data\EditableRegionData;
 use Capell\FrontendAuthoring\Support\EditableRegionRegistry;
 use Capell\FrontendAuthoring\Support\EditableRegionSigner;
 use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
+use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
@@ -16,6 +17,7 @@ use Lorisleiva\Actions\Concerns\AsObject;
  */
 class BuildEditableRegionManifestAction
 {
+    use AsFake;
     use AsObject;
 
     /**

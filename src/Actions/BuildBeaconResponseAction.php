@@ -13,6 +13,7 @@ use Capell\FrontendAuthoring\Http\Requests\BeaconRequest;
 use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Http\JsonResponse;
+use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
@@ -20,6 +21,7 @@ use Lorisleiva\Actions\Concerns\AsObject;
  */
 final class BuildBeaconResponseAction
 {
+    use AsFake;
     use AsObject;
 
     public function handle(BeaconRequest $request): JsonResponse

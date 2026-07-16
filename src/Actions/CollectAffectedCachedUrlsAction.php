@@ -6,6 +6,7 @@ namespace Capell\FrontendAuthoring\Actions;
 
 use Capell\HtmlCache\Models\CachedModelUrl;
 use Illuminate\Database\Eloquent\Model;
+use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
@@ -13,6 +14,7 @@ use Lorisleiva\Actions\Concerns\AsObject;
  */
 class CollectAffectedCachedUrlsAction
 {
+    use AsFake;
     use AsObject;
 
     /**

@@ -20,6 +20,7 @@ use Illuminate\Foundation\Auth\User;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
+use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 use RuntimeException;
 
@@ -28,6 +29,7 @@ use RuntimeException;
  */
 class UpdateEditableRegionAction
 {
+    use AsFake;
     use AsObject;
 
     private const string PUBLISHING_STUDIO_PACKAGE = 'capell-app/publishing-studio';
@@ -116,7 +118,7 @@ class UpdateEditableRegionAction
 
         throw_unless($freshWorkspace instanceof Workspace, RuntimeException::class, 'Inline editing workspace must exist before generating a preview URL.');
 
-        $previewUrl = (new $previewUrlActionClass)->handle($freshWorkspace, is_string($path) ? $path : '/');
+        $previewUrl = $previewUrlActionClass::run($freshWorkspace, is_string($path) ? $path : '/');
 
         return [
             'cleared' => 0,

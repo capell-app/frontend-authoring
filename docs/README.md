@@ -8,12 +8,13 @@ Start at the [package README](../README.md) when deciding whether to install thi
 
 | Doc                                                             | Use it for                                                                         |
 | --------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| [Admin Guide](admin-guide.md)                                   | Configure and use safe in-page authoring.                                          |
 | [Credits And Acknowledgements](credits-and-acknowledgements.md) | Upstream services, dependencies, and acknowledgements.                             |
 | [Editable Regions](editable-regions.md)                         | Focused package workflow, setup, troubleshooting, or implementation details.       |
 | [In Page Editing](in-page-editing.md)                           | Focused package workflow, setup, troubleshooting, or implementation details.       |
 | [Overview](overview.md)                                         | Package boundary, runtime surfaces, install notes, and first troubleshooting path. |
 
-## Read Next
+## Next
 
 | Related doc                                             | Why                                                   |
 | ------------------------------------------------------- | ----------------------------------------------------- |
