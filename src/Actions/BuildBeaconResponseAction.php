@@ -44,12 +44,6 @@ final class BuildBeaconResponseAction
 
         [$siteDomain, $url] = $resolvedSiteDomain;
 
-        if (! $siteDomain instanceof SiteDomain) {
-            return response()->json([
-                'message' => 'Not Found',
-            ], 404);
-        }
-
         $user = $request->user();
 
         if ($this->isAdminUser($user) && config('capell-frontend-authoring.enabled') === true) {

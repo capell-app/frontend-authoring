@@ -120,6 +120,8 @@ class UpdateEditableRegionAction
 
         $previewUrl = $previewUrlActionClass::run($freshWorkspace, is_string($path) ? $path : '/');
 
+        throw_unless(is_string($previewUrl), RuntimeException::class, 'Workspace preview URL generation must return a string.');
+
         return [
             'cleared' => 0,
             'urls' => $urls,

@@ -45,10 +45,10 @@ This guide is for authorised editors who make quick edits on the live site and o
 
 ### Add when needed
 
-| Need                               | Enable                                |
-| ---------------------------------- | ------------------------------------- |
+| Need                               | Enable                                 |
+| ---------------------------------- | -------------------------------------- |
 | Quick fixes without the full admin | Inline editing on selected page fields |
-| Bigger structural changes          | The full page editor in admin instead |
+| Bigger structural changes          | The full page editor in admin instead  |
 
 ### Don't enable yet
 
@@ -63,9 +63,9 @@ This guide is for authorised editors who make quick edits on the live site and o
 
 ## Troubleshooting for editors
 
-| What you see                         | What it means                                         | What to do                                                     |
-| ------------------------------------ | ----------------------------------------------------- | -------------------------------------------------------------- |
+| What you see                         | What it means                                                                 | What to do                                                           |
+| ------------------------------------ | ----------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | I don't see edit areas on the page   | You lack the authoring permission, authoring is disabled, or edit mode is off | Sign in with the authoring permission and select **Show edit areas** |
-| My change isn't showing for visitors | The page is serving a cached copy                     | Wait a moment, or clear the page cache                         |
-| I can't edit part of the page        | That area isn't set as editable                       | Use the full page editor for areas that aren't editable inline |
-| I changed the wrong thing            | The edit isn't saved yet                              | Close the editor and discard the unsaved changes before saving |
+| My change isn't showing for visitors | The page is serving a cached copy                                             | Wait a moment, or clear the page cache                               |
+| I can't edit part of the page        | That area isn't set as editable                                               | Use the full page editor for areas that aren't editable inline       |
+| I changed the wrong thing            | The edit isn't saved yet                                                      | Close the editor and discard the unsaved changes before saving       |

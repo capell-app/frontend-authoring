@@ -7,6 +7,7 @@ use Capell\FrontendAuthoring\Http\Controllers\EditRegionController;
 use Capell\FrontendAuthoring\Http\Middleware\ResumeExistingAuthoringSession;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Support\Facades\Route;
 
 Route::name('capell-frontend.')
@@ -19,6 +20,7 @@ Route::name('capell-frontend.')
                 'frontend.activity',
                 'throttle:60,1',
             ])
+            ->withoutMiddleware(VerifyCsrfToken::class)
             ->name('beacon');
 
         Route::get('authoring/regions/{payload}', EditRegionController::class)
