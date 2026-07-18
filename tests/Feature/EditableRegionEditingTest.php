@@ -13,6 +13,7 @@ use Capell\Frontend\Contracts\AdminAccessCheckerInterface;
 use Capell\FrontendAuthoring\Actions\ClearAffectedCachedUrlsAction;
 use Capell\FrontendAuthoring\Actions\CollectAffectedCachedUrlsAction;
 use Capell\FrontendAuthoring\Actions\UpdateEditableRegionAction;
+use Capell\FrontendAuthoring\Contracts\EditableRegionApprovalWorkflow;
 use Capell\FrontendAuthoring\Data\EditableRegionPayloadData;
 use Capell\FrontendAuthoring\Enums\EditableRegionInputType;
 use Capell\FrontendAuthoring\Enums\EditableRegionSurface;
@@ -20,7 +21,9 @@ use Capell\FrontendAuthoring\Http\Controllers\EditRegionController;
 use Capell\FrontendAuthoring\Support\EditableRegionSigner;
 use Capell\HtmlCache\Models\CachedModelUrl;
 use Capell\HtmlCache\Support\Cache\HtmlCachePathResolver;
+use Capell\PublishingStudio\Bridges\PublishingStudioEditableRegionApprovalWorkflow;
 use Capell\PublishingStudio\Enums\WorkspaceStatusEnum;
+use Capell\PublishingStudio\Models\PreviewLink;
 use Capell\PublishingStudio\Models\Workspace;
 use Capell\PublishingStudio\Providers\PublishingStudioServiceProvider;
 use Capell\PublishingStudio\WorkspaceRegistry;
@@ -49,6 +52,7 @@ beforeEach(function (): void {
     Config::set('capell-frontend-authoring.workflow.require_approval', false);
     Config::set('capell-admin.auto_refresh_cache', false);
     CapellCore::forcePackageInstalled(PublishingStudioServiceProvider::$packageName);
+    app()->singleton(EditableRegionApprovalWorkflow::class, PublishingStudioEditableRegionApprovalWorkflow::class);
 });
 
 function bindEditableRegionAdminAccess(bool $isAdmin): void
@@ -404,6 +408,33 @@ it('saves inline edits into an approval workspace and returns a preview redirect
         ->and($workspace->status)->toBe(WorkspaceStatusEnum::InReview)
         ->and($translation->title)->toBe('Original title')
         ->and($draftTranslation->title)->toBe('Draft title');
+});
+
+it('uses the supplied actor for approval workflow ownership and preview metadata', function (): void {
+    Config::set('capell-frontend-authoring.workflow.require_approval', true);
+    CapellCore::forcePackageInstalled(PublishingStudioServiceProvider::$packageName);
+    ensureEditableRegionWorkflowTables();
+    WorkspaceRegistry::reset();
+    WorkspaceRegistry::register(Translation::class);
+
+    $ambientUser = User::factory()->create();
+    $actor = User::factory()->create();
+    actingAs($ambientUser);
+    Gate::before(fn (Authenticatable $user, string $ability): ?bool => in_array($ability, ['frontend-authoring.edit', 'preview', 'view'], true) ? true : null);
+    Route::get('/workflow-preview-stub', fn (): string => 'preview')->name('capell-frontend.home');
+
+    $translation = createEditableRegionTranslation();
+
+    UpdateEditableRegionAction::run(editableRegionPayload($translation, 'title'), 'Actor-owned draft title', $actor);
+
+    $workspace = Workspace::query()->firstOrFail();
+    $approval = $workspace->approvals()->firstOrFail();
+    $previewLink = PreviewLink::query()->where('workspace_id', $workspace->getKey())->firstOrFail();
+
+    expect($workspace->created_by)->toBe($actor->getKey())
+        ->and($approval->actionable_id)->toBe($actor->getKey())
+        ->and($previewLink->issued_by_id)->toBe($actor->getKey())
+        ->and($ambientUser->is(auth()->user()))->toBeTrue();
 });
 
 it('rejects approval workspace saves when publishing studio is unavailable', function (): void {

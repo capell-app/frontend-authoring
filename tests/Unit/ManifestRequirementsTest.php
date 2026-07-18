@@ -114,4 +114,10 @@ describe('frontend authoring capell.json manifest', function (): void {
                 'events' => ['saved', 'deleted'],
             ]);
     });
+
+    it('does not describe its persisted editing workflow as preview only', function () use ($authoringManifest): void {
+        $manifest = $authoringManifest();
+
+        expect(data_get($manifest, 'capabilities'))->not->toContain('preview-only');
+    });
 });

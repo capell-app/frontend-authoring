@@ -1,5 +1,5 @@
 <?php
-use Capell\Frontend\Support\Context\FrontendContext;
+use Capell\Frontend\Contracts\FrontendContextReader;
 use Illuminate\Support\Facades\Route;
 
 $routeName = config('capell-page.frontend.route_name', 'capell-frontend.beacon');
@@ -8,7 +8,7 @@ $beaconRoute = is_string($routeName) && Route::has($routeName) ? route($routeNam
 $beacon = [
     'url' => $beaconRoute,
     'timeout' => config('session.lifetime') * 60 * 1000,
-    'error' => FrontendContext::isErrorPage(),
+    'error' => resolve(FrontendContextReader::class)->isError(),
     'payload' => [],
 ];
 ?>

@@ -58,7 +58,6 @@
     "permissions": ["frontend-authoring.edit"],
     "capabilities": [
         "authoring-surface",
-        "preview-only",
         "beacon",
         "beacon-session-free"
     ],
@@ -104,7 +103,7 @@
         "cacheTags": ["frontend-authoring"],
         "cacheSafety": {
             "cacheable": true,
-            "variesBy": ["site", "locale"],
+            "variesBy": [],
             "sensitiveOutput": false,
             "invalidationSources": [
                 {
