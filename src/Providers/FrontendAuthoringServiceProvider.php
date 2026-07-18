@@ -6,6 +6,7 @@ namespace Capell\FrontendAuthoring\Providers;
 
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Models\PageUrl;
+use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
 use Capell\Frontend\Contracts\FrontendRuntimeManifestContributor;
 use Capell\FrontendAuthoring\Data\EditableRegionPayloadData;
 use Capell\FrontendAuthoring\Http\Middleware\PassThroughActivityMiddleware;
@@ -19,13 +20,20 @@ use Capell\FrontendAuthoring\Support\FrontendAuthoringRuntimeManifestContributor
 use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
 use Override;
+use Spatie\LaravelPackageTools\Package;
 
-final class FrontendAuthoringServiceProvider extends ServiceProvider
+final class FrontendAuthoringServiceProvider extends AbstractPackageServiceProvider
 {
+    public static string $name = 'capell-frontend-authoring';
+
     public static string $packageName = 'capell-app/frontend-authoring';
+
+    public function configurePackage(Package $package): void
+    {
+        $package->name(self::$name);
+    }
 
     public function boot(): void
     {
@@ -42,8 +50,10 @@ final class FrontendAuthoringServiceProvider extends ServiceProvider
     }
 
     #[Override]
-    public function register(): void
+    public function registeringPackage(): void
     {
+        parent::registeringPackage();
+
         $this->mergeConfigFrom(__DIR__ . '/../../config/capell-frontend-authoring.php', 'capell-frontend-authoring');
         $this->app->singleton(EditableRegionRegistry::class, fn (): EditableRegionRegistry => new EditableRegionRegistry);
         $this->app->singleton(EditableRegionSigner::class, fn (): EditableRegionSigner => new EditableRegionSigner);
