@@ -337,7 +337,7 @@ it('does not return authoring scripts when the posted url origin differs from th
         ->create([
             'scheme' => 'https',
             'domain' => 'example.test',
-            'path' => '/',
+            'path' => null,
             'status' => true,
         ]);
     $page = Page::factory()->site($site)->create();

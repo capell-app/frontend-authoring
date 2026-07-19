@@ -54,7 +54,7 @@ it('builds signed editable regions for a translated page url', function (): void
         ->create([
             'scheme' => 'https',
             'domain' => 'example.test',
-            'path' => '/',
+            'path' => null,
             'status' => true,
         ]);
     $page = Page::factory()->site($site)->create();
@@ -113,7 +113,7 @@ it('includes package supplied editable region extenders', function (): void {
         ->create([
             'scheme' => 'https',
             'domain' => 'example.test',
-            'path' => '/',
+            'path' => null,
             'status' => true,
         ]);
     $page = Page::factory()->site($site)->create();
@@ -176,7 +176,7 @@ it('includes package supplied media editor regions without changing field defaul
         ->create([
             'scheme' => 'https',
             'domain' => 'example.test',
-            'path' => '/',
+            'path' => null,
             'status' => true,
         ]);
     $page = Page::factory()->site($site)->create();
@@ -250,7 +250,7 @@ it('filters package supplied editable regions by region permissions', function (
         ->create([
             'scheme' => 'https',
             'domain' => 'example.test',
-            'path' => '/',
+            'path' => null,
             'status' => true,
         ]);
     $page = Page::factory()->site($site)->create();

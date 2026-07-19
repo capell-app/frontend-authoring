@@ -103,7 +103,7 @@ function createEditableRegionTranslation(array $attributes = []): Translation
         ->create([
             'scheme' => 'https',
             'domain' => 'example.test',
-            'path' => '/',
+            'path' => null,
             'status' => true,
         ]);
     $page = Page::factory()->site($site)->create();
@@ -214,7 +214,7 @@ it('clears affected cached urls and removes the edited model from the cache inde
         ->create([
             'scheme' => 'https',
             'domain' => 'example.test',
-            'path' => '/',
+            'path' => null,
             'status' => true,
         ]);
     $url = 'https://example.test/edited';

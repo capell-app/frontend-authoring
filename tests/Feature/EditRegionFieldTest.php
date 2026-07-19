@@ -175,7 +175,7 @@ function createEditRegionFieldTranslation(array $attributes = []): Translation
         ->create([
             'scheme' => 'https',
             'domain' => 'example.test',
-            'path' => '/',
+            'path' => null,
             'status' => true,
         ]);
     $page = Page::factory()->site($site)->create();
