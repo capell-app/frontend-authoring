@@ -49,7 +49,7 @@ Screenshot contract: `docs/screenshots.json`.
 - Config files: `packages/frontend-authoring/config/capell-frontend-authoring.php`.
 - Livewire components: `EditRegionField`.
 - Route files: `packages/frontend-authoring/routes/web.php`.
-- Extension contracts: `EditableRegionEditorSurface`.
+- Extension contracts: `EditableRegionApprovalWorkflow`, `EditableRegionEditorSurface`.
 - Actions: `AuthorizeEditableRegionAction`, `BuildAuthoringBannerContextAction`, `BuildBeaconResponseAction`, `BuildEditableRegionManifestAction`, `ClearAffectedCachedUrlsAction`, `CollectAffectedCachedUrlsAction`, `UpdateEditableRegionAction`, `ValidateEditableRegionPayloadAction`.
 - Data objects: `EditableRegionData`, `EditableRegionPayloadData`.
 - Manifest contributions: `route: Capell\FrontendAuthoring\Manifest\FrontendAuthoringRoutesContribution`.
