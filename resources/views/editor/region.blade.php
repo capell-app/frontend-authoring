@@ -16,7 +16,7 @@
     <title>
         {{ $title ?? __('capell-frontend-authoring::authoring.edit_region') }}
     </title>
-    @include ('capell::editor.filament-shell-assets')
+    @include('capell::editor.filament-shell-assets')
     @livewireStyles
     <style>
         html {
@@ -82,12 +82,12 @@
             max-width: 880px;
             overflow: hidden;
         }
-
-        @media (max-width: 640px) {
-            .capell-authoring-editor-shell__inner {
-                padding: 16px;
-            }
-        }
+        @media(max-width: 640px)
+        {
+                   .capell-authoring-editor-shell__inner {
+                       padding: 16px;
+                   }
+               }
     </style>
 </head>
 <body class="fi-body capell-authoring-editor-shell antialiased">
@@ -100,14 +100,12 @@
                 {{ $title ?? __('capell-frontend-authoring::authoring.edit_region') }}
             </h1>
             @if (! empty($description))
-                <p class="capell-authoring-editor-shell__description">
-                    {{ $description }}
-                </p>
+                <p class="capell-authoring-editor-shell__description">{{ $description }}</p>
             @endif
         </header>
 
         <section class="capell-authoring-editor-shell__panel">
-            @livewire ('capell-frontend-authoring.edit-region-field', ['payload' => $payload])
+            @livewire('capell-frontend-authoring.edit-region-field', ['payload' => $payload])
         </section>
     </main>
 
@@ -118,7 +116,7 @@
                     type: 'capell-authoring:editor-loaded',
                 },
                 window.location.origin,
-            )
+            );
 
             Livewire.on('capell-authoring-saved', function () {
                 window.parent.postMessage(
@@ -127,15 +125,15 @@
                         detail: arguments[0] || {},
                     },
                     window.location.origin,
-                )
-            })
-        })
+                );
+            });
+        });
 
         document.addEventListener(
             'input',
             function (event) {
                 if (!event.target.matches('input, textarea, select')) {
-                    return
+                    return;
                 }
 
                 window.parent.postMessage(
@@ -143,12 +141,12 @@
                         type: 'capell-authoring:dirty',
                     },
                     window.location.origin,
-                )
+                );
             },
             { capture: true },
-        )
+        );
     </script>
-    @filamentScripts (withCore: true)
+    @filamentScripts(withCore: true)
     @livewireScripts
 </body>
 </html>
