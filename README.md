@@ -37,11 +37,11 @@ Screenshot contract: `docs/screenshots.json`.
 
 ![Capell app frontend authoring working on mobile](docs/screenshots/capell-app-frontend-authoring-mobile.png)
 
-- Frontend page with authoring enabled for admins (frontend, optional).
-- Capell app frontend authoring working on the public homepage (frontend, required).
-- Capell app frontend authoring working on mobile (frontend, required).
-- Beacon network request (admin, optional).
-- Frontend authoring enabled/disabled configuration proof (admin, optional).
+- Frontend page with authoring enabled for admins (frontend, supplementary evidence).
+- Capell app frontend authoring working on the public homepage (frontend, required evidence).
+- Capell app frontend authoring working on mobile (frontend, required evidence).
+- Beacon network request (admin, supplementary evidence).
+- Frontend authoring enabled/disabled configuration proof (admin, supplementary evidence).
 
 ## Technical Shape
 
@@ -95,7 +95,7 @@ This package has no schema impact. It extends Capell through `route` contributio
 
 1. Install the package: `composer require capell-app/frontend-authoring`.
 2. Review `config/capell-frontend-authoring.php` before enabling the package.
-3. Open the Capell app frontend authoring working on the public homepage and confirm the public output renders without admin state.
+3. Open `/` and confirm the public output renders without admin state.
 
 ## Next Steps
 
