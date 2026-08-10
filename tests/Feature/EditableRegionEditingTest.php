@@ -102,7 +102,7 @@ function createEditableRegionTranslation(array $attributes = []): Translation
         ->for($language)
         ->create([
             'scheme' => 'https',
-            'domain' => 'example.test',
+            'domain' => 'editable-region-' . $site->getKey() . '.test',
             'path' => null,
             'status' => true,
         ]);
@@ -213,11 +213,11 @@ it('clears affected cached urls and removes the edited model from the cache inde
         ->for($language)
         ->create([
             'scheme' => 'https',
-            'domain' => 'example.test',
+            'domain' => 'editable-region-cache-' . $site->getKey() . '.test',
             'path' => null,
             'status' => true,
         ]);
-    $url = 'https://example.test/edited';
+    $url = 'https://' . $siteDomain->domain . '/edited';
     $cachePath = resolve(HtmlCachePathResolver::class)->pathForUrl('/edited', $siteDomain);
 
     Storage::disk('page_cache')->put($cachePath, 'cached html');
@@ -248,7 +248,7 @@ it('clears affected cached urls and removes the edited model from the cache inde
     $cleared = ClearAffectedCachedUrlsAction::run(
         $translation,
         [$url, 'https://missing.test/edited'],
-        'https://example.test/other',
+        'https://' . $siteDomain->domain . '/other',
     );
 
     expect($cleared)->toBe(1)
@@ -301,7 +301,7 @@ it('saves text rich html and meta edits while clearing every affected cached pag
 
     $touchedUrls = [
         $pageUrl->full_url,
-        'https://example.test/also-uses-this-copy',
+        'https://' . $siteDomain->domain . '/also-uses-this-copy',
     ];
 
     foreach ($touchedUrls as $url) {
