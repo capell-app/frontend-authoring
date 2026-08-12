@@ -42,6 +42,7 @@ Screenshot contract: `docs/screenshots.json`.
 - Capell app frontend authoring working on mobile (frontend, required evidence).
 - Beacon network request (admin, supplementary evidence).
 - Frontend authoring enabled/disabled configuration proof (admin, supplementary evidence).
+- Beacon network request with admin sidebar menu open (admin, supplementary evidence).
 
 ## Technical Shape
 
