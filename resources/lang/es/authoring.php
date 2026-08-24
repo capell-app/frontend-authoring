@@ -18,8 +18,7 @@ return [
     'edit_page' => 'Editar pagina',
     'edit_page_active' => 'Edicion activa',
     'edit_region' => 'Editar contenido',
-    'editing_visible' => 'Areas de edicion visibles',
-    'hide_edit_areas' => 'Ocultar areas de edicion',
+    'page_details' => 'Detalles de la pagina',
     'input_types' => [
         'html' => 'HTML',
         'text' => 'Texto',
@@ -69,7 +68,6 @@ return [
         'published' => 'Publicado',
     ],
     'saving' => 'Guardando...',
-    'show_edit_areas' => 'Mostrar areas de edicion',
     'surfaces' => [
         'field' => 'Campo',
         'layout-builder' => 'Constructor de disenos',

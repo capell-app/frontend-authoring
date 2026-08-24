@@ -1,6 +1,6 @@
 ## What it does
 
-Frontend Authoring lets authorised administrators edit selected fields while viewing the public site. The public HTML remains ordinary cacheable output: after the page loads, the browser calls an authenticated beacon and only that response can add the authoring toolbar, editable-region metadata, and signed editor links.
+Frontend Authoring lets authorised administrators edit selected fields while viewing the public site. The public HTML remains ordinary cacheable output: after the page loads, the browser calls an authenticated beacon and only that response can add the authoring dock, editable-region metadata, and signed editor links.
 
 ## Setup requirements
 
@@ -16,7 +16,7 @@ The administrator's session cookie must be valid on the public site's origin. Th
 
 ## Edit a page
 
-Sign in as an administrator, open the enabled public Page URL on the same origin, and use **Show edit areas** in the toolbar. The built-in regions are the current language's page title, meta description, and content. Other packages can register more regions. A region appears only when its gate allows it, its record still matches the current editable manifest, and its configured CSS selector matches the rendered page.
+Sign in as an administrator, open the enabled public Page URL on the same origin, and select **Edit page** in the authoring dock. The built-in regions are the current language's page title, meta description, and content. Other packages can register more regions. A region appears only when its gate allows it, its record still matches the current editable manifest, and its configured CSS selector matches the rendered page.
 
 Select a control to open its editor. Editor URLs require authentication, admin access, an unmodified payload, and a temporary Laravel signature; the URL expires after 15 minutes. Reload the public page to obtain fresh controls when a link expires or the page, language, site, selector, or region registration has changed.
 
@@ -40,7 +40,7 @@ Keep `APP_KEY` stable because it signs the encoded region payloads and Laravel e
 
 ## Troubleshooting
 
-- No toolbar: confirm the package and runtime flag are enabled, the administrator session cookie reaches the public origin, and the beacon URL is same-origin.
+- No dock: confirm the package and runtime flag are enabled, the administrator session cookie reaches the public origin, and the beacon URL is same-origin.
 - Toolbar but no edit controls: confirm `frontend-authoring.edit` or record update permission, the current language has an enabled Page URL and translation, and the configured selectors match the theme markup.
 - HTTP 403: the user is not an accepted administrator, the gate now denies the region, or its signed/encoded manifest is stale or modified. Reload rather than reusing the URL.
 - HTTP 404 from the beacon: its posted URL did not resolve to a configured Site Domain.

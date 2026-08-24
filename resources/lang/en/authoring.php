@@ -18,8 +18,7 @@ return [
     'edit_page' => 'Edit page',
     'edit_page_active' => 'Editing on',
     'edit_region' => 'Edit content',
-    'editing_visible' => 'Edit areas shown',
-    'hide_edit_areas' => 'Hide edit areas',
+    'page_details' => 'Page details',
     'input_types' => [
         'html' => 'HTML',
         'text' => 'Text',
@@ -69,7 +68,6 @@ return [
         'published' => 'Published',
     ],
     'saving' => 'Saving...',
-    'show_edit_areas' => 'Show edit areas',
     'surfaces' => [
         'field' => 'Field',
         'layout-builder' => 'Layout builder',

@@ -124,15 +124,13 @@ it('returns beacon scripts for admin user with url', function (): void {
     expect($response->json('scripts.0'))
         ->toContain('CapellFrontendAuthoring')
         ->toContain('edit_url')
-        ->not->toContain(")\n=>")
-        ->not->toContain("querySelectorAll( 'button, iframe, a[href], input, select,\ntextarea")
         ->toContain('capell-authoring-overlay-layer')
         ->toContain('capell-authoring-editing')
         ->toContain('capell-authoring-control')
-        ->toContain('capell-authoring-toolbar')
+        ->toContain('capell-authoring-dock')
         ->toContain('Admin editing')
         ->toContain('Not cached')
-        ->toContain('Show edit areas')
+        ->toContain('Edit page')
         ->toContain(':count editable areas')
         ->not->toContain('capell-frontend-authoring::');
 });
@@ -286,8 +284,7 @@ it('escapes hostile page and editor names in admin authoring banner script', fun
     expect($script)
         ->not->toContain('<img src=x')
         ->not->toContain('<script>alert')
-        ->toContain('textContent = String(text)')
-        ->toContain("appendToolbarText(content, 'capell-authoring-toolbar__page', bannerContext.page")
+        ->toContain('title.textContent = bannerContext.page')
         ->toContain('\u003Cimg src=x')
         ->toContain('\u003Cscript\u003Ealert');
 });

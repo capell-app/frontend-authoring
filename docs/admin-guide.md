@@ -7,7 +7,7 @@ This guide is for authorised editors who make quick edits on the live site and o
 ### How to edit a page from the live site
 
 1. Sign in with the `frontend-authoring.edit` permission, then open the page on your site.
-2. Use **Show edit areas** in the authoring toolbar to turn on **Edit mode**. Editable areas are highlighted.
+2. Select **Edit page** in the authoring dock (bottom-right of the page) to turn on **Edit mode**. Editable areas are highlighted.
 3. Select an editable control to open the inline editor.
 
 ### How to change content and save
@@ -18,7 +18,7 @@ This guide is for authorised editors who make quick edits on the live site and o
 
 ### How to finish editing
 
-1. Close the inline editor when you are done, then select **Hide edit areas** in the toolbar.
+1. Close the inline editor when you are done, then select **Edit page** again in the dock to turn editing off.
 2. The authoring controls disappear from your view; visitors never receive them.
 
 ## Rolling out Frontend Authoring (for owners)
@@ -58,14 +58,14 @@ This guide is for authorised editors who make quick edits on the live site and o
 
 | Role       | First useful screen                               |
 | ---------- | ------------------------------------------------- |
-| Editor     | The live page with **Show edit areas** turned on  |
+| Editor     | The live page with **Edit page** turned on         |
 | Site owner | Decide which pages and editors use inline editing |
 
 ## Troubleshooting for editors
 
 | What you see                         | What it means                                                                 | What to do                                                           |
 | ------------------------------------ | ----------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| I don't see edit areas on the page   | You lack the authoring permission, authoring is disabled, or edit mode is off | Sign in with the authoring permission and select **Show edit areas** |
+| I don't see edit areas on the page   | You lack the authoring permission, authoring is disabled, or edit mode is off | Sign in with the authoring permission and select **Edit page**      |
 | My change isn't showing for visitors | The page is serving a cached copy                                             | Wait a moment, or clear the page cache                               |
 | I can't edit part of the page        | That area isn't set as editable                                               | Use the full page editor for areas that aren't editable inline       |
 | I changed the wrong thing            | The edit isn't saved yet                                                      | Close the editor and discard the unsaved changes before saving       |
