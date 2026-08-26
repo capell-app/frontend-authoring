@@ -1,3 +1,5 @@
+{{-- prettier-ignore-start --}}
+{{-- This is raw JavaScript injected into a script element; prettier-plugin-blade 3.2.2 misparses its HTML/CSS template literals. --}}
 window.CapellFrontendAuthoring = window.CapellFrontendAuthoring || (function () {
     let editMode = false;
     let panelOpen = false;
@@ -101,7 +103,10 @@ window.CapellFrontendAuthoring = window.CapellFrontendAuthoring || (function () 
         const restoreTarget = modalRestoreTarget;
         modalRestoreTarget = null;
 
-        if (restoreTarget instanceof HTMLElement && restoreTarget.isConnected) {
+        if (restoreTarget instanceof HTMLElement
+            && restoreTarget.isConnected
+            && restoreTarget.offsetParent !== null
+            && ! restoreTarget.hasAttribute('disabled')) {
             restoreTarget.focus({ preventScroll: true });
 
             return true;
@@ -109,7 +114,7 @@ window.CapellFrontendAuthoring = window.CapellFrontendAuthoring || (function () 
 
         const fallbackTarget = document.querySelector('.capell-authoring-dock__edit');
 
-        if (fallbackTarget instanceof HTMLElement) {
+        if (fallbackTarget instanceof HTMLElement && fallbackTarget.offsetParent !== null && ! fallbackTarget.hasAttribute('disabled')) {
             fallbackTarget.focus({ preventScroll: true });
         }
 
@@ -146,10 +151,12 @@ window.CapellFrontendAuthoring = window.CapellFrontendAuthoring || (function () 
     }
 
     function openModal(region) {
+        const restoreTarget = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
         closeMenu();
         closeModal();
 
-        modalRestoreTarget = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        modalRestoreTarget = restoreTarget;
 
         const overlay = document.createElement('div');
         overlay.className = 'capell-authoring-modal';
@@ -799,3 +806,4 @@ html.capell-authoring-editing .capell-authoring-control { opacity: 1; pointer-ev
 })();
 
 window.CapellFrontendAuthoring.renderRegions(@json($regions));
+{{-- prettier-ignore-end --}}
