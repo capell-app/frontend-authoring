@@ -221,6 +221,9 @@ it('keeps the admin beacon inside a bounded query budget and renders its script 
         'url' => '/budget',
     ]);
 
+    // Flush deferred fixture work before measuring the request itself.
+    defer()->invoke();
+
     DB::flushQueryLog();
     DB::enableQueryLog();
 
