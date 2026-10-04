@@ -10,8 +10,6 @@ Frontend Authoring adds in-page editing through an admin-only beacon that return
 
 Authorized admins see post-load edit controls on the live page, while anonymous and non-admin visitors receive no authoring payload, markers, model identifiers, or editor URLs.
 
-Evidence: [`capell.json`](capell.json), [`routes/web.php`](routes/web.php), [`src/Actions/BuildBeaconResponseAction.php`](src/Actions/BuildBeaconResponseAction.php), [`src/Providers/FrontendAuthoringServiceProvider.php`](src/Providers/FrontendAuthoringServiceProvider.php), [`docs/screenshots.json`](docs/screenshots.json), [`src/Http/Controllers/BeaconController.php`](src/Http/Controllers/BeaconController.php), [`tests/Feature/BeaconControllerTest.php`](tests/Feature/BeaconControllerTest.php), [`tests/Unit/Support/FrontendAuthoringRuntimeManifestContributorTest.php`](tests/Unit/Support/FrontendAuthoringRuntimeManifestContributorTest.php).
-
 Status details:
 
 - Status: Available
@@ -26,8 +24,6 @@ Status details:
 **For developers:** Editable-region registries, authorization and validation Actions, signed URLs, and targeted cache invalidation keep editing behavior outside public rendering and cached HTML.
 
 **For teams:** Editors can make contextual page changes without searching through the admin, using either direct updates or the configured approval workflow.
-
-Evidence: [`src/Support/EditableRegionRegistry.php`](src/Support/EditableRegionRegistry.php), [`src/Actions/AuthorizeEditableRegionAction.php`](src/Actions/AuthorizeEditableRegionAction.php), [`src/Actions/ValidateEditableRegionPayloadAction.php`](src/Actions/ValidateEditableRegionPayloadAction.php), [`tests/Feature/EditableRegionEditingTest.php`](tests/Feature/EditableRegionEditingTest.php), [`docs/overview.admin.md`](docs/overview.admin.md), [`config/capell-frontend-authoring.php`](config/capell-frontend-authoring.php), [`src/Actions/UpdateEditableRegionAction.php`](src/Actions/UpdateEditableRegionAction.php), [`tests/Feature/EditRegionFieldTest.php`](tests/Feature/EditRegionFieldTest.php).
 
 ## Screens And Workflow
 
@@ -164,6 +160,5 @@ Screenshot contract: `docs/screenshots.json`.
 - [Capell documentation design system](../../docs/DESIGN_SYSTEM.md)
 - [Capell and package ERD notes](../../docs/erd/capell-and-package-erds.md)
 - Related packages: [Html Cache](../html-cache/README.md).
-- Focused tests: `vendor/bin/pest packages/frontend-authoring/tests --configuration=phpunit.xml`.
 
 <!-- prettier-ignore-end -->
