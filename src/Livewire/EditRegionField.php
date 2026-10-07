@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Capell\FrontendAuthoring\Livewire;
 
+use Capell\Core\Support\Permissions\PermissionTeamContext;
+use Capell\Core\Support\Permissions\SiteAccess;
 use Capell\Frontend\Contracts\AdminAccessCheckerInterface;
 use Capell\FrontendAuthoring\Actions\UpdateEditableRegionAction;
 use Capell\FrontendAuthoring\Actions\ValidateEditableRegionPayloadAction;
@@ -12,6 +14,7 @@ use Capell\FrontendAuthoring\Enums\EditableRegionInputType;
 use Capell\FrontendAuthoring\Exceptions\EditableRegionConflictException;
 use Capell\FrontendAuthoring\Support\EditableRegionFieldVersion;
 use Capell\FrontendAuthoring\Support\EditableRegionSigner;
+use Closure;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Concerns\InteractsWithForms;
@@ -47,19 +50,8 @@ class EditRegionField extends LivewireComponent implements HasForms
 
     public function mount(string $payload): void
     {
-        $user = $this->authorizeAdmin();
-
         $this->payload = $payload;
-        $region = $this->region($user);
-        $record = $this->record($region);
-        $region = $region->withFieldVersion((new EditableRegionFieldVersion)->forField($record, $region->field));
-        $this->payload = resolve(EditableRegionSigner::class)->encode($region);
-        $this->label = $region->label;
-        $this->type = $region->type->value;
-
-        $this->form->fill([
-            'value' => $this->currentValue($region, $record),
-        ]);
+        $this->withSitePermissionScope(fn () => $this->mountRegion());
     }
 
     public function form(Schema $schema): Schema
@@ -73,6 +65,31 @@ class EditRegionField extends LivewireComponent implements HasForms
 
     public function save(): void
     {
+        $this->withSitePermissionScope(fn () => $this->saveRegion());
+    }
+
+    public function render(): View
+    {
+        return view('capell::livewire.edit-region-field');
+    }
+
+    private function mountRegion(): void
+    {
+        $user = $this->authorizeAdmin();
+        $region = $this->region($user);
+        $record = $this->record($region);
+        $region = $region->withFieldVersion((new EditableRegionFieldVersion)->forField($record, $region->field));
+        $this->payload = resolve(EditableRegionSigner::class)->encode($region);
+        $this->label = $region->label;
+        $this->type = $region->type->value;
+
+        $this->form->fill([
+            'value' => $this->currentValue($region, $record),
+        ]);
+    }
+
+    private function saveRegion(): void
+    {
         $user = $this->authorizeAdmin();
 
         /** @var array{value?: mixed} $state */
@@ -81,8 +98,8 @@ class EditRegionField extends LivewireComponent implements HasForms
 
         try {
             $result = UpdateEditableRegionAction::run($region, (string) ($state['value'] ?? ''), $user);
-        } catch (EditableRegionConflictException $exception) {
-            $this->addError('data.value', $exception->getMessage());
+        } catch (EditableRegionConflictException $editableRegionConflictException) {
+            $this->addError('data.value', $editableRegionConflictException->getMessage());
             $this->savedStatus = null;
 
             return;
@@ -101,11 +118,6 @@ class EditRegionField extends LivewireComponent implements HasForms
             status: $result['status'],
             redirectUrl: $result['redirect_url'],
         );
-    }
-
-    public function render(): View
-    {
-        return view('capell::livewire.edit-region-field');
     }
 
     private function field(): Component
@@ -167,5 +179,29 @@ class EditRegionField extends LivewireComponent implements HasForms
         abort_unless(resolve(AdminAccessCheckerInterface::class)->isAdmin($user), 403);
 
         return $user;
+    }
+
+    /** @param Closure(): void $operation */
+    private function withSitePermissionScope(Closure $operation): void
+    {
+        if (! config('permission.teams')) {
+            $operation();
+
+            return;
+        }
+
+        $user = auth()->user();
+        abort_unless($user instanceof AuthenticatableContract, 403);
+        $payload = resolve(EditableRegionSigner::class)->decode($this->payload);
+
+        PermissionTeamContext::run(
+            SiteAccess::forActor($user)->isGlobal() ? null : $payload->siteId,
+            function () use ($operation): null {
+                $operation();
+
+                return null;
+            },
+            $user instanceof Model ? $user : null,
+        );
     }
 }

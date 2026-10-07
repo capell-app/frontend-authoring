@@ -29,6 +29,10 @@ final class EditableRegionRegistry
         }
 
         $translation = $page->translation;
+        // Composite eager loading and lazy loading can select different domains.
+        // Give built-in and contributed regions the same canonical page identity.
+        $pageUrl = clone $pageUrl;
+        $pageUrl->setRelation('siteDomain', $pageUrl->siteDomain()->orderByDesc('default')->orderBy('id')->first());
         $currentUrl = $pageUrl->full_url;
 
         $regions = [

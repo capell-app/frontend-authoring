@@ -43,6 +43,8 @@ Screenshot contract: `docs/screenshots.json`.
 ### Service providers
 
 - `Capell\FrontendAuthoring\Providers\FrontendAuthoringServiceProvider`
+- `Capell\FrontendAuthoring\Providers\AdminServiceProvider`
+- `Capell\FrontendAuthoring\Providers\FrontendServiceProvider`
 
 ### Config files
 
@@ -62,8 +64,18 @@ Screenshot contract: `docs/screenshots.json`.
 
 ### Extension contracts
 
+- `AuthoringMarkerEligibility`
 - `EditableRegionApprovalWorkflow`
 - `EditableRegionEditorSurface`
+
+### Listeners
+
+- `ForgetAuthoringMarkerOnLogout`
+
+### Filament integration
+
+- `AuthoringMarkerPanelExtender`
+- `QueueAuthoringMarker`
 
 ### Actions
 
@@ -83,6 +95,8 @@ Screenshot contract: `docs/screenshots.json`.
 
 ### Manifest contributions
 
+- `asset: Capell\FrontendAuthoring\Manifest\FrontendAuthoringAssetsContribution`
+- `render-hook: Capell\FrontendAuthoring\Manifest\FrontendAuthoringRenderHookContribution`
 - `route: Capell\FrontendAuthoring\Manifest\FrontendAuthoringRoutesContribution`
 
 ### Health checks

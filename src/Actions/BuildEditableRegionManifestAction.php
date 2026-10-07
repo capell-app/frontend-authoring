@@ -27,10 +27,14 @@ class BuildEditableRegionManifestAction
     {
         $registry = resolve(EditableRegionRegistry::class);
         $signer = resolve(EditableRegionSigner::class);
+        $payloads = $registry->regionsFor($pageUrl);
+        $authorised = $user instanceof AuthenticatableContract
+            ? resolve(AuthorizeEditableRegionAction::class)->handleMany($user, $payloads, $pageUrl)
+            : [];
         $manifest = [];
 
-        foreach ($registry->regionsFor($pageUrl) as $payload) {
-            if ($user instanceof AuthenticatableContract && ! AuthorizeEditableRegionAction::run($user, $payload, $pageUrl)) {
+        foreach ($payloads as $index => $payload) {
+            if ($user instanceof AuthenticatableContract && ! ($authorised[$index] ?? false)) {
                 continue;
             }
 

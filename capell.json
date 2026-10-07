@@ -30,8 +30,10 @@
         "runtime": [
             "Capell\\FrontendAuthoring\\Providers\\FrontendAuthoringServiceProvider"
         ],
-        "admin": [],
-        "frontend": []
+        "admin": ["Capell\\FrontendAuthoring\\Providers\\AdminServiceProvider"],
+        "frontend": [
+            "Capell\\FrontendAuthoring\\Providers\\FrontendServiceProvider"
+        ]
     },
     "contributes": [
         {
@@ -41,6 +43,20 @@
                 "capell-frontend.beacon",
                 "capell-frontend.authoring.edit"
             ]
+        },
+        {
+            "type": "render-hook",
+            "class": "Capell\\FrontendAuthoring\\Manifest\\FrontendAuthoringRenderHookContribution",
+            "hookClass": "Capell\\FrontendAuthoring\\Support\\RenderHooks\\RegisterBeaconHook",
+            "location": "bodyEnd",
+            "keys": ["frontend-authoring-beacon"],
+            "cacheSafe": true
+        },
+        {
+            "type": "asset",
+            "class": "Capell\\FrontendAuthoring\\Manifest\\FrontendAuthoringAssetsContribution",
+            "surface": "frontend",
+            "assets": ["resources/dist/frontend-authoring-beacon.js"]
         }
     ],
     "database": {
@@ -53,6 +69,9 @@
         "setup": null,
         "demo": null,
         "doctor": null
+    },
+    "actions": {
+        "install": "Capell\\FrontendAuthoring\\Actions\\InstallFrontendAuthoringPackageAction"
     },
     "settings": [],
     "permissions": ["frontend-authoring.edit"],

@@ -1,0 +1,347 @@
+<?php
+
+declare(strict_types=1);
+
+use Capell\Core\Models\Language;
+use Capell\Core\Models\Page;
+use Capell\Core\Models\PageUrl;
+use Capell\Core\Models\Site;
+use Capell\Core\Models\SiteDomain;
+use Capell\Core\Models\Translation;
+use Capell\Frontend\Contracts\AdminAccessCheckerInterface;
+use Capell\FrontendAuthoring\Actions\BuildEditableRegionManifestAction;
+use Capell\FrontendAuthoring\Actions\ValidateEditableRegionPayloadAction;
+use Capell\FrontendAuthoring\Data\EditableRegionPayloadData;
+use Capell\FrontendAuthoring\Livewire\EditRegionField;
+use Capell\FrontendAuthoring\Support\EditableRegionRegistry;
+use Capell\FrontendAuthoring\Support\EditableRegionSigner;
+use Capell\Tests\Fixtures\Models\User;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Support\Facades\URL;
+use Livewire\Livewire;
+
+use function Pest\Laravel\actingAs;
+use function Pest\Laravel\get;
+use function Pest\Laravel\postJson;
+
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+
+beforeEach(function (): void {
+    config(['permission.teams' => true, 'capell-frontend-authoring.enabled' => true]);
+    resolve(PermissionRegistrar::class)->teams = true;
+    resolve(PermissionRegistrar::class)->forgetCachedPermissions();
+
+    app()->instance(AdminAccessCheckerInterface::class, new class implements AdminAccessCheckerInterface
+    {
+        #[Override]
+        public function isAdmin(Authenticatable $user): bool
+        {
+            return $user instanceof User && ($user->isGlobalAdmin() || $user->hasRole(['editor', 'admin']));
+        }
+    });
+});
+
+afterEach(function (): void {
+    resolve(PermissionRegistrar::class)->setPermissionsTeamId(null);
+    resolve(PermissionRegistrar::class)->teams = false;
+    resolve(PermissionRegistrar::class)->forgetCachedPermissions();
+    config(['permission.teams' => false]);
+});
+
+function siteScopedAuthoringPage(string $domain, ?Site $site = null, string $path = '/current'): PageUrl
+{
+    $language = $site->language ?? Language::factory()->create();
+
+    if (! $site instanceof Site) {
+        $site = Site::factory()->create(['language_id' => $language->getKey()]);
+        SiteDomain::factory()->for($site)->for($language)->create([
+            'scheme' => 'https', 'domain' => $domain, 'path' => null, 'status' => true, 'default' => true,
+        ]);
+    }
+
+    $page = Page::factory()->site($site)->create();
+    $translation = Translation::factory()->translatable($page)->language($language)->create([
+        'title' => 'Original title ' . $page->getKey(), 'content' => '<p>Original content</p>', 'meta' => ['description' => 'Description'],
+    ]);
+    $page->setRelation('translation', $translation);
+
+    $pageUrl = PageUrl::factory()->for($site)->for($language)->page($page)->create(['url' => $path]);
+    $pageUrl->setRelation('pageable', $page);
+
+    return $pageUrl;
+}
+
+function siteScopedAuthoringRole(string $name, bool $canEdit = true): Role
+{
+    $role = Role::findOrCreate($name, 'web');
+    throw_unless($role instanceof Role, RuntimeException::class, 'Expected an authoring role model.');
+
+    if ($canEdit) {
+        $role->givePermissionTo(Permission::findOrCreate('frontend-authoring.edit', 'web'));
+    }
+
+    return $role;
+}
+
+/**
+ * @param  array<string, int|string>  $additionalPayload
+ * @return array<string, array<string, mixed>>
+ */
+function siteScopedAuthoringBeaconRegions(string $url, array $additionalPayload = []): array
+{
+    $origin = parse_url($url, PHP_URL_SCHEME) . '://' . parse_url($url, PHP_URL_HOST);
+    $response = postJson($origin . '/beacon', ['url' => $url, ...$additionalPayload]);
+    $response->assertOk();
+
+    $script = $response->json('scripts.0');
+
+    if ($script === null) {
+        return [];
+    }
+
+    expect($script)->toBeString();
+    throw_unless(is_string($script), RuntimeException::class, 'Expected an editable region script.');
+    expect(preg_match('/window\.CapellFrontendAuthoring\.renderRegions\((.*)\);/', $script, $matches))->toBe(1);
+    throw_unless(isset($matches[1]), RuntimeException::class, 'Expected an editable region manifest.');
+
+    $regions = [];
+
+    foreach (capell_string_keyed_array(capell_json_array($matches[1])) as $id => $region) {
+        throw_unless(is_array($region), RuntimeException::class, 'Expected an editable region object.');
+        $regions[$id] = capell_string_keyed_array($region);
+    }
+
+    return $regions;
+}
+
+/** @param array<string, mixed> $region */
+function siteScopedAuthoringEditUrl(array $region): string
+{
+    $url = $region['edit_url'] ?? null;
+    throw_unless(is_string($url), RuntimeException::class, 'Expected a signed editable region URL.');
+
+    return $url;
+}
+
+/** @param array<string, mixed> $region */
+function siteScopedAuthoringPayload(array $region): EditableRegionPayloadData
+{
+    $path = parse_url(siteScopedAuthoringEditUrl($region), PHP_URL_PATH);
+    throw_unless(is_string($path), RuntimeException::class, 'Expected an editable region URL path.');
+
+    return resolve(EditableRegionSigner::class)->decode(basename($path));
+}
+
+it('returns only the resolved site regions to a site-scoped editor and restores the previous team', function (?int $previousTeam): void {
+    $own = siteScopedAuthoringPage('own-authoring.test');
+    $other = siteScopedAuthoringPage('other-authoring.test');
+    $user = User::factory()->create();
+    $user->assignRoleForSite($own->site, siteScopedAuthoringRole('editor'));
+    $user->assignRoleForSite($other->site, siteScopedAuthoringRole('admin', false));
+    actingAs($user);
+    $team = $previousTeam === null ? null : $other->site_id;
+    resolve(PermissionRegistrar::class)->setPermissionsTeamId($team);
+    $user->load('roles', 'permissions');
+
+    $regions = siteScopedAuthoringBeaconRegions('https://own-authoring.test/current');
+
+    expect($regions)->toHaveCount(4)
+        ->and(siteScopedAuthoringBeaconRegions('https://other-authoring.test/current'))->toBe([])
+        ->and(siteScopedAuthoringBeaconRegions('https://own-authoring.test/current'))->toHaveCount(4)
+        ->and(resolve(PermissionRegistrar::class)->getPermissionsTeamId())->toBe($team)
+        ->and($user->relationLoaded('roles'))->toBeFalse()
+        ->and($user->relationLoaded('permissions'))->toBeFalse();
+
+    foreach ($regions as $region) {
+        $payload = siteScopedAuthoringPayload($region);
+        expect($payload->siteId)->toBe($own->site_id);
+    }
+})->with(['no active team' => [null], 'another active team' => [1]]);
+
+it('uses the resolved page site instead of a client-supplied site id and denies an editor with no role', function (): void {
+    $own = siteScopedAuthoringPage('server-resolved-authoring.test');
+    $other = siteScopedAuthoringPage('client-selected-authoring.test');
+    $editor = User::factory()->create();
+    $editor->assignRoleForSite($own->site, siteScopedAuthoringRole('editor'));
+    actingAs($editor);
+    resolve(PermissionRegistrar::class)->setPermissionsTeamId($other->site_id);
+
+    $regions = siteScopedAuthoringBeaconRegions('https://server-resolved-authoring.test/current', [
+        'site_id' => $other->site_id,
+    ]);
+
+    expect($regions)->toHaveCount(4)
+        ->and(array_map(
+            fn (array $region): int => siteScopedAuthoringPayload($region)->siteId,
+            array_values($regions),
+        ))->each->toBe($own->site_id)
+        ->and(resolve(PermissionRegistrar::class)->getPermissionsTeamId())->toBe($other->site_id);
+
+    $unassigned = User::factory()->create();
+    actingAs($unassigned);
+
+    expect(siteScopedAuthoringBeaconRegions('https://server-resolved-authoring.test/current'))->toBe([])
+        ->and(resolve(PermissionRegistrar::class)->getPermissionsTeamId())->toBe($other->site_id);
+});
+
+it('returns regions from every site to a global editor with teams enabled', function (): void {
+    siteScopedAuthoringPage('global-first.test');
+    $second = siteScopedAuthoringPage('global-second.test');
+    $user = User::factory()->create();
+    $user->assignRole(siteScopedAuthoringRole('super_admin'));
+    actingAs($user);
+    resolve(PermissionRegistrar::class)->setPermissionsTeamId($second->site_id);
+
+    expect(siteScopedAuthoringBeaconRegions('https://global-first.test/current'))->toHaveCount(4)
+        ->and(siteScopedAuthoringBeaconRegions('https://global-second.test/current'))->toHaveCount(4)
+        ->and(resolve(PermissionRegistrar::class)->getPermissionsTeamId())->toBe($second->site_id);
+});
+
+it('scopes direct manifest building and payload validation to the persisted page site', function (): void {
+    $own = siteScopedAuthoringPage('direct-own.test');
+    $other = siteScopedAuthoringPage('direct-other.test');
+    $user = User::factory()->create();
+    $user->assignRoleForSite($own->site, siteScopedAuthoringRole('editor'));
+    $user->assignRoleForSite($other->site, siteScopedAuthoringRole('admin', false));
+
+    resolve(PermissionRegistrar::class)->setPermissionsTeamId($other->site_id);
+    $ownPayload = resolve(EditableRegionRegistry::class)->regionsFor($own)[0];
+    $otherPayload = resolve(EditableRegionRegistry::class)->regionsFor($other)[0];
+
+    expect(BuildEditableRegionManifestAction::run($own, $user))->toHaveCount(4)
+        ->and(BuildEditableRegionManifestAction::run($other, $user))->toBe([])
+        ->and(ValidateEditableRegionPayloadAction::run($ownPayload, $user)->siteId)->toBe($own->site_id)
+        ->and(fn (): EditableRegionPayloadData => ValidateEditableRegionPayloadAction::run($otherPayload, $user))->toThrow(HttpException::class)
+        ->and(resolve(PermissionRegistrar::class)->getPermissionsTeamId())->toBe($other->site_id);
+});
+
+it('preserves global editor access when permission teams are disabled', function (): void {
+    config(['permission.teams' => false]);
+    resolve(PermissionRegistrar::class)->teams = false;
+    siteScopedAuthoringPage('unscoped-first.test');
+    siteScopedAuthoringPage('unscoped-second.test');
+    $user = User::factory()->create();
+    $user->assignRole(siteScopedAuthoringRole('editor'));
+    actingAs($user);
+
+    expect(siteScopedAuthoringBeaconRegions('https://unscoped-first.test/current'))->toHaveCount(4)
+        ->and(siteScopedAuthoringBeaconRegions('https://unscoped-second.test/current'))->toHaveCount(4);
+});
+
+it('authorises signed editor requests and livewire saves in the page site and denies another site', function (): void {
+    $own = siteScopedAuthoringPage('editor-own.test');
+    $other = siteScopedAuthoringPage('editor-other.test');
+    $user = User::factory()->create();
+    $user->assignRoleForSite($own->site, siteScopedAuthoringRole('editor'));
+    $user->assignRoleForSite($other->site, siteScopedAuthoringRole('admin', false));
+    actingAs($user);
+    $signer = resolve(EditableRegionSigner::class);
+    $ownPayload = resolve(EditableRegionRegistry::class)->regionsFor($own)[0];
+    $otherPayload = resolve(EditableRegionRegistry::class)->regionsFor($other)[0];
+    resolve(PermissionRegistrar::class)->setPermissionsTeamId($other->site_id);
+    $user->load('roles', 'permissions');
+
+    get($signer->signedEditUrl($ownPayload))->assertOk();
+    get($signer->signedEditUrl($otherPayload))->assertForbidden();
+
+    expect(resolve(PermissionRegistrar::class)->getPermissionsTeamId())->toBe($other->site_id);
+
+    Livewire::test(EditRegionField::class, ['payload' => $signer->encode($ownPayload)])
+        ->set('data.value', 'Scoped editor title')
+        ->call('save')
+        ->assertHasNoErrors()
+        ->assertSet('savedStatus', 'published');
+
+    $page = $own->pageable;
+    throw_unless($page instanceof Page, RuntimeException::class, 'Expected the editable page.');
+    $translation = $page->translation;
+    throw_unless($translation instanceof Translation, RuntimeException::class, 'Expected the editable page translation.');
+
+    expect($translation->fresh()?->title)->toBe('Scoped editor title')
+        ->and(resolve(PermissionRegistrar::class)->getPermissionsTeamId())->toBe($other->site_id);
+});
+
+it('validates beacon region identities across domains and a fresh full_url lookup', function (bool $otherHost): void {
+    $pageUrl = siteScopedAuthoringPage('primary-authoring.test');
+    $secondDomain = SiteDomain::factory()->for($pageUrl->site)->for($pageUrl->language)->create([
+        'scheme' => 'https', 'domain' => 'secondary-authoring.test', 'path' => null, 'status' => true, 'default' => false,
+    ]);
+    $user = User::factory()->create();
+    $user->assignRole(siteScopedAuthoringRole('super_admin'));
+    actingAs($user);
+    $regions = siteScopedAuthoringBeaconRegions('https://primary-authoring.test/current');
+    expect($regions)->toHaveCount(4);
+    $region = array_values($regions)[0];
+    $signer = resolve(EditableRegionSigner::class);
+    $payload = siteScopedAuthoringPayload($region);
+
+    if ($otherHost) {
+        URL::forceRootUrl($secondDomain->full_url);
+    }
+
+    get($otherHost ? $signer->signedEditUrl($payload) : siteScopedAuthoringEditUrl($region))->assertOk();
+    $resolved = ValidateEditableRegionPayloadAction::run($payload, $user);
+    $pageUrl->setRelation('siteDomain', $secondDomain);
+    $candidate = resolve(EditableRegionRegistry::class)->regionsFor($pageUrl)[0];
+
+    expect($resolved->currentUrl)->toBe('https://primary-authoring.test/current')
+        ->and($signer->idFor($candidate))->toBe(array_key_first($regions))
+        ->and(siteScopedAuthoringBeaconRegions('https://secondary-authoring.test/current'))->toHaveKeys(array_keys($regions));
+})->with(['fresh full_url' => [false], 'second domain request' => [true]]);
+
+it('rejects payload tampering and a valid region minted for an inaccessible page or site', function (): void {
+    $own = siteScopedAuthoringPage('safe-authoring.test');
+    $anotherPage = siteScopedAuthoringPage('safe-authoring.test', $own->site, '/other');
+    $other = siteScopedAuthoringPage('forbidden-authoring.test');
+    SiteDomain::factory()->for($other->site)->for($other->language)->create([
+        'scheme' => 'https', 'domain' => 'forbidden-alias.test', 'path' => null, 'status' => true, 'default' => false,
+    ]);
+    $user = User::factory()->create();
+    $user->assignRoleForSite($own->site, siteScopedAuthoringRole('editor'));
+    $user->assignRoleForSite($other->site, siteScopedAuthoringRole('admin', false));
+    actingAs($user);
+    $signer = resolve(EditableRegionSigner::class);
+    $payload = resolve(EditableRegionRegistry::class)->regionsFor($own)[0];
+    $global = User::factory()->create();
+    $global->assignRole(siteScopedAuthoringRole('super_admin'));
+    actingAs($global);
+    $foreignRegions = siteScopedAuthoringBeaconRegions('https://forbidden-alias.test/current');
+    expect($foreignRegions)->toHaveCount(4);
+    actingAs($user);
+
+    get($signer->signedEditUrl($payload))->assertOk();
+    get(siteScopedAuthoringEditUrl(array_values($foreignRegions)[0]))->assertForbidden();
+
+    $anotherPageId = $anotherPage->getKey();
+    throw_unless(is_int($anotherPageId), RuntimeException::class, 'Expected an integer page URL key.');
+    $changedPage = clone $payload;
+    $changedPage->pageUrlId = $anotherPageId;
+
+    $changedSite = clone $payload;
+    $changedSite->siteId = $other->site_id;
+
+    $changedUrl = clone $payload;
+    $changedUrl->currentUrl = 'https://forbidden-authoring.test/current';
+
+    foreach (['pageUrlId' => $changedPage, 'siteId' => $changedSite, 'currentUrl' => $changedUrl] as $key => $changed) {
+        $value = $changed->toArray()[$key];
+        get($signer->signedEditUrl($changed))->assertForbidden();
+
+        $envelope = capell_json_array((string) base64_decode(strtr($signer->encode($payload), '-_', '+/'), true));
+        $data = $envelope['data'];
+        throw_unless(is_array($data), RuntimeException::class, 'Expected signed region data.');
+        $data[$key] = $value;
+        $envelope['data'] = $data;
+        $tampered = rtrim(strtr(base64_encode(json_encode($envelope, JSON_THROW_ON_ERROR)), '+/', '-_'), '=');
+        $url = URL::temporarySignedRoute('capell-frontend.authoring.edit', now()->addMinutes(15), ['payload' => $tampered]);
+        get($url)->assertForbidden();
+    }
+
+    get(URL::temporarySignedRoute('capell-frontend.authoring.edit', now()->subMinute(), ['payload' => $signer->encode($payload)]))->assertForbidden();
+    get(str_replace('signature=', 'signature=invalid', $signer->signedEditUrl($payload)))->assertForbidden();
+
+    expect(resolve(PermissionRegistrar::class)->getPermissionsTeamId())->toBeNull();
+});

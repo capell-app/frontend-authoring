@@ -13,8 +13,7 @@
         "evidence": [
             "docs/screenshots.json",
             "src/Http/Controllers/BeaconController.php",
-            "tests/Feature/BeaconControllerTest.php",
-            "tests/Unit/Support/FrontendAuthoringRuntimeManifestContributorTest.php"
+            "tests/Feature/BeaconControllerTest.php"
         ]
     },
     "whyItMatters": {

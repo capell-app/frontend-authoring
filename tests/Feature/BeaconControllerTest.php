@@ -10,6 +10,7 @@ use Capell\Core\Models\SiteDomain;
 use Capell\Frontend\Contracts\AdminAccessCheckerInterface;
 use Capell\FrontendAuthoring\Actions\BuildAuthoringBannerContextAction;
 use Capell\FrontendAuthoring\Actions\BuildEditableRegionManifestAction;
+use Capell\FrontendAuthoring\Support\AuthoringMarker;
 use Capell\HtmlCache\Http\Middleware\HtmlCacheMiddleware;
 use Capell\HtmlCache\Models\CachedModelUrl;
 use Capell\HtmlCache\Support\Cache\HtmlCachePublicationGuard;
@@ -91,6 +92,7 @@ it('returns 404 if no site domain', function (): void {
 it('returns no authoring payload for authenticated non-admin users', function (): void {
     $user = User::factory()->create(['name' => 'Test User']);
     actingAs($user);
+    $this->withCookie(AuthoringMarker::COOKIE, '1');
 
     $site = Site::factory()->create();
     $language = Language::factory()->create();
@@ -488,17 +490,17 @@ it('renders page data without throwing when configured beacon route is missing',
 
     $rendered = view('capell::components.page-data')->render();
 
-    expect($rendered)->toContain('"url":null');
+    expect($rendered)->toBe('');
 });
 
-it('renders page data with a same origin beacon path', function (): void {
+it('keeps the compatibility page-data component free of executable beacon code', function (): void {
     $rendered = view('capell::components.page-data')->render();
 
     expect($rendered)
-        ->toContain('"url":"\/beacon"')
-        ->toContain('new URL(beacon.url, window.location.origin)')
-        ->toContain('requestIdleCallback')
-        ->not->toContain('http:\/\/localhost\/beacon');
+        ->toBe('')
+        ->not->toContain('window.beaconData')
+        ->not->toContain('requestIdleCallback')
+        ->not->toContain('fetch(');
 });
 
 it('page data does not render authoring metadata into cached html', function (): void {

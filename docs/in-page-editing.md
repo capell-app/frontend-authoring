@@ -59,12 +59,12 @@ The committed screenshot manifest records the same stack in `composerRequires` s
 
 The screenshot runner should execute browser checks against the installed demo site, not a Blade-only render:
 
-| Scenario                          | Expected result                                                                                                                    |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Anonymous page load               | Page renders with no authoring DOM, no authoring styles, no authoring scripts, and no authoring console errors.                    |
-| Non-admin authenticated page load | Beacon returns normal user data only; the DOM remains free of authoring UI and metadata.                                           |
-| Admin page load                   | Beacon returns the authoring bootstrap script, the page title receives an edit control, and the control is visible on hover/focus. |
-| Admin opens editor                | Clicking the page title control opens a same-origin signed iframe with exactly one Filament field.                                 |
-| Admin saves editor                | The modal closes, the current page refreshes, and cached URLs recorded for the edited model are cleared or queued for warmup.      |
+| Scenario                          | Expected result                                                                                                                                              |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Anonymous page load               | Page renders with no authoring DOM, no authoring styles, no authoring scripts, and no authoring console errors.                                              |
+| Non-admin authenticated page load | Beacon returns normal user data only; the DOM remains free of authoring UI and metadata.                                                                     |
+| Admin page load                   | Beacon returns the authoring bootstrap script and the dock appears; with edit mode on, each region whose selector matches the page receives an edit control. |
+| Admin opens editor                | Clicking the page title control opens a same-origin signed iframe with exactly one Filament field.                                                           |
+| Admin saves editor                | The modal closes, the current page refreshes, and cached URLs recorded for the edited model are cleared or queued for warmup.                                |
 
 At minimum, capture desktop and mobile screenshots for the admin page-load state and keep one network/console proof that non-admin responses did not include authoring metadata.

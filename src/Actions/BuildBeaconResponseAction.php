@@ -7,10 +7,13 @@ namespace Capell\FrontendAuthoring\Actions;
 use Capell\Core\Actions\LoadSiteDomainFromUrlAction;
 use Capell\Core\Models\PageUrl;
 use Capell\Core\Models\SiteDomain;
+use Capell\Core\Support\Permissions\PermissionTeamContext;
+use Capell\Core\Support\Permissions\SiteAccess;
 use Capell\Frontend\Contracts\AdminAccessCheckerInterface;
 use Capell\Frontend\Support\Loader\SiteLoader;
 use Capell\FrontendAuthoring\Http\Requests\BeaconRequest;
 use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Http\JsonResponse;
 use Lorisleiva\Actions\Concerns\AsFake;
@@ -28,9 +31,10 @@ final class BuildBeaconResponseAction
     {
         $data = [];
         $postedUrl = $this->postedUrl($request);
+        $user = $request->user();
 
         // Anonymous/non-same-origin beacons must stay O(1) and never resolve page data.
-        if ($postedUrl === null || $request->user() === null || ! $this->isSameOriginRequest($request) || ! $this->isPostedUrlSameOrigin($request, $postedUrl)) {
+        if ($postedUrl === null || ! $user instanceof AuthenticatableContract || ! $this->isSameOriginRequest($request) || ! $this->isPostedUrlSameOrigin($request, $postedUrl)) {
             return response()->json($data);
         }
 
@@ -44,7 +48,20 @@ final class BuildBeaconResponseAction
 
         [$siteDomain, $url] = $resolvedSiteDomain;
 
-        $user = $request->user();
+        if (config('permission.teams')) {
+            return PermissionTeamContext::run(
+                SiteAccess::forActor($user)->isGlobal() ? null : $siteDomain->site_id,
+                fn (): JsonResponse => $this->buildAuthoringResponse($user, $siteDomain, $url),
+                $user instanceof Model ? $user : null,
+            );
+        }
+
+        return $this->buildAuthoringResponse($user, $siteDomain, $url);
+    }
+
+    private function buildAuthoringResponse(AuthenticatableContract $user, SiteDomain $siteDomain, string $url): JsonResponse
+    {
+        $data = [];
 
         if ($this->isAdminUser($user) && config('capell-frontend-authoring.enabled') === true) {
             /** @var User $user */

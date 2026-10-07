@@ -17,7 +17,9 @@ use Capell\Tests\Fixtures\Models\User;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Spatie\Permission\PermissionRegistrar;
 
 beforeEach(function (): void {
     Config::set('capell-frontend-authoring.selectors.page_title', '[data-edit-title]');
@@ -317,6 +319,200 @@ it('filters package supplied editable regions by region permissions', function (
         'label' => 'Editor note',
         'permissions' => ['frontend-authoring.edit-editor-note'],
     ]);
+});
+
+it('does not authorise a region from another site in the same manifest', function (): void {
+    config(['permission.teams' => false]);
+
+    $language = Language::factory()->create();
+    $firstSite = Site::factory()->create(['language_id' => $language->getKey()]);
+    $firstDomain = SiteDomain::factory()
+        ->for($firstSite)
+        ->for($language)
+        ->create(['scheme' => 'https', 'domain' => 'first-site.test', 'status' => true]);
+    $firstPage = Page::factory()->site($firstSite)->create();
+    $firstTranslation = Translation::factory()->translatable($firstPage)->language($language)->create();
+    $firstPageUrl = PageUrl::factory()
+        ->site($firstSite)
+        ->language($language)
+        ->page($firstPage)
+        ->create(['url' => '/first']);
+    $firstPage->setRelation('translation', $firstTranslation);
+    $firstPageUrl->setRelation('pageable', $firstPage);
+    $firstPageUrl->setRelation('siteDomain', $firstDomain);
+
+    $secondSite = Site::factory()->create(['language_id' => $language->getKey()]);
+    $secondDomain = SiteDomain::factory()
+        ->for($secondSite)
+        ->for($language)
+        ->create(['scheme' => 'https', 'domain' => 'second-site.test', 'status' => true]);
+    $secondPage = Page::factory()->site($secondSite)->create();
+    $secondTranslation = Translation::factory()->translatable($secondPage)->language($language)->create();
+    $secondPageUrl = PageUrl::factory()
+        ->site($secondSite)
+        ->language($language)
+        ->page($secondPage)
+        ->create(['url' => '/second']);
+    $secondPage->setRelation('translation', $secondTranslation);
+    $secondPageUrl->setRelation('pageable', $secondPage);
+    $secondPageUrl->setRelation('siteDomain', $secondDomain);
+
+    app()->bind('frontend-authoring-test.mixed-site-regions', fn (): callable => fn (PageUrl $resolvedPageUrl): array => [
+        new EditableRegionPayloadData(
+            model: Translation::class,
+            recordKey: editableRegionManifestModelKey($firstTranslation),
+            field: 'title',
+            label: 'First-site region',
+            type: EditableRegionInputType::Text,
+            selector: '[data-edit-first-site]',
+            currentUrl: $resolvedPageUrl->full_url,
+            pageUrlId: editableRegionManifestModelKey($resolvedPageUrl),
+            siteId: $resolvedPageUrl->site_id,
+            languageId: $resolvedPageUrl->language_id,
+            regionKey: 'test.first-site',
+        ),
+        new EditableRegionPayloadData(
+            model: Translation::class,
+            recordKey: editableRegionManifestModelKey($secondTranslation),
+            field: 'title',
+            label: 'Second-site region',
+            type: EditableRegionInputType::Text,
+            selector: '[data-edit-second-site]',
+            currentUrl: $secondPageUrl->full_url,
+            pageUrlId: editableRegionManifestModelKey($secondPageUrl),
+            siteId: $secondPageUrl->site_id,
+            languageId: $secondPageUrl->language_id,
+            regionKey: 'test.second-site',
+        ),
+    ]);
+    app()->tag('frontend-authoring-test.mixed-site-regions', 'capell-frontend-authoring:editable-regions');
+
+    $user = User::factory()->create();
+    Gate::before(static fn (Authenticatable $actor, string $ability): ?bool => $ability === 'frontend-authoring.edit' ? true : null);
+
+    $labels = collect(BuildEditableRegionManifestAction::run($firstPageUrl, $user))
+        ->pluck('label')
+        ->all();
+
+    expect($labels)
+        ->toContain('First-site region')
+        ->not->toContain('Second-site region');
+});
+
+it('does not reuse the previous user authorisation in a second manifest request', function (): void {
+    config(['permission.teams' => false]);
+
+    $language = Language::factory()->create();
+    $site = Site::factory()->create(['language_id' => $language->getKey()]);
+    $siteDomain = SiteDomain::factory()
+        ->for($site)
+        ->for($language)
+        ->create(['scheme' => 'https', 'domain' => 'sequential-users.test', 'status' => true]);
+    $page = Page::factory()->site($site)->create();
+    $translation = Translation::factory()->translatable($page)->language($language)->create();
+    $pageUrl = PageUrl::factory()
+        ->site($site)
+        ->language($language)
+        ->page($page)
+        ->create(['url' => '/sequential-users']);
+    $page->setRelation('translation', $translation);
+    $pageUrl->setRelation('pageable', $page);
+    $pageUrl->setRelation('siteDomain', $siteDomain);
+
+    $firstUser = User::factory()->create();
+    $secondUser = User::factory()->create();
+    Gate::before(static fn (Authenticatable $actor, string $ability): ?bool => $ability === 'frontend-authoring.edit'
+        ? $actor->is($firstUser)
+        : null);
+
+    $firstManifest = BuildEditableRegionManifestAction::run($pageUrl, $firstUser);
+    $secondManifest = BuildEditableRegionManifestAction::run($pageUrl, $secondUser);
+
+    expect($firstManifest)->not->toBeEmpty()
+        ->and($secondManifest)->toBeEmpty();
+});
+
+it('keeps manifest authorisation query overhead constant as regions increase', function (): void {
+    config(['permission.teams' => true]);
+    resolve(PermissionRegistrar::class)->teams = true;
+
+    $language = Language::factory()->create();
+    $site = Site::factory()->create(['language_id' => $language->getKey()]);
+    $siteDomain = SiteDomain::factory()
+        ->for($site)
+        ->for($language)
+        ->create([
+            'scheme' => 'https',
+            'domain' => 'query-budget.test',
+            'path' => null,
+            'status' => true,
+        ]);
+    $page = Page::factory()->site($site)->create();
+    $translation = Translation::factory()->translatable($page)->language($language)->create();
+    $pageUrl = PageUrl::factory()
+        ->site($site)
+        ->language($language)
+        ->page($page)
+        ->create(['url' => '/query-budget']);
+    $page->setRelation('translation', $translation);
+    $pageUrl->setRelation('pageable', $page);
+    $pageUrl->setRelation('siteDomain', $siteDomain);
+
+    $user = User::factory()->create();
+
+    Gate::before(static fn (Authenticatable $actor, string $ability): ?bool => $ability === 'frontend-authoring.edit' ? true : null);
+
+    $regionState = new class
+    {
+        public int $count = 0;
+    };
+    app()->bind('frontend-authoring-test.query-budget-regions', function () use ($regionState, $translation): callable {
+        return function (PageUrl $resolvedPageUrl) use ($regionState, $translation): array {
+            $regions = [];
+
+            for ($index = 0; $index < $regionState->count; $index++) {
+                $regions[] = new EditableRegionPayloadData(
+                    model: Translation::class,
+                    recordKey: editableRegionManifestModelKey($translation),
+                    field: 'title',
+                    label: 'Query budget region ' . $index,
+                    type: EditableRegionInputType::Text,
+                    selector: '[data-edit-query-budget-' . $index . ']',
+                    currentUrl: $resolvedPageUrl->full_url,
+                    pageUrlId: editableRegionManifestModelKey($resolvedPageUrl),
+                    siteId: $resolvedPageUrl->site_id,
+                    languageId: $resolvedPageUrl->language_id,
+                    regionKey: 'test.query-budget.' . $index,
+                );
+            }
+
+            return $regions;
+        };
+    });
+    app()->tag('frontend-authoring-test.query-budget-regions', 'capell-frontend-authoring:editable-regions');
+
+    $manifestMeasurement = function (int $count) use ($regionState, $pageUrl, $user): array {
+        $regionState->count = $count;
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        $manifest = BuildEditableRegionManifestAction::run($pageUrl, $user);
+
+        $queries = collect(DB::getQueryLog())
+            ->filter(static fn (array $query): bool => str_contains($query['query'], 'model_has_roles')
+                || str_contains($query['query'], 'roles"')
+                || str_contains($query['query'], 'permissions'))
+            ->count();
+        DB::disableQueryLog();
+
+        return [$queries, count($manifest)];
+    };
+
+    [$smallManifestQueries, $smallManifestSize] = $manifestMeasurement(0);
+    [$largeManifestQueries, $largeManifestSize] = $manifestMeasurement(101);
+
+    expect($largeManifestSize - $smallManifestSize)->toBe(101)
+        ->and($largeManifestQueries)->toBeLessThanOrEqual($smallManifestQueries + 8);
 });
 
 function editableRegionPayloadFromEditUrl(string $editUrl): EditableRegionPayloadData

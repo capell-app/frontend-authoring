@@ -7,6 +7,7 @@ namespace Capell\FrontendAuthoring\Tests;
 use Capell\Core\Facades\CapellCore;
 use Capell\Frontend\Contracts\SettingsMigrationProviderInterface;
 use Capell\Frontend\Providers\FrontendServiceProvider;
+use Capell\FrontendAuthoring\Providers\AdminServiceProvider as FrontendAuthoringAdminServiceProvider;
 use Capell\FrontendAuthoring\Providers\FrontendAuthoringServiceProvider;
 use Capell\HtmlCache\Providers\HtmlCacheServiceProvider;
 use Capell\Tests\AbstractTestCase;
@@ -49,11 +50,12 @@ class FrontendAuthoringTestCase extends AbstractTestCase
     {
         return [
             ...parent::getPackageProviders($app),
-            FrontendServiceProvider::class,
+            FrontendAuthoringAdminServiceProvider::class,
             PaginateRouteServiceProvider::class,
             LivewireServiceProvider::class,
             HtmlCacheServiceProvider::class,
             FrontendAuthoringServiceProvider::class,
+            FrontendServiceProvider::class,
         ];
     }
 }
