@@ -33,15 +33,11 @@ This guide is for authorised editors who make quick edits on the live site and o
 2. When it is on, only signed-in admins see editing controls.
 3. When it is off, public visitors get the same plain page either way, with no editing controls exposed.
 
-![Confirm authoring can be turned on or off without exposing controls to public visitors.](screenshots/frontend-authoring-enabled-disabled-configuration-proof.png)
-
 ### How editing controls reach admins
 
 1. After a page loads, the site quietly checks whether the current visitor is a signed-in admin.
 2. Only when that check confirms an admin does the page add the editing controls.
 3. Public visitors never receive this, so cached public pages stay free of any editing data.
-
-![Verify the background check returns editing data only for signed-in admins.](screenshots/beacon-network-request.png)
 
 ### Add when needed
 
