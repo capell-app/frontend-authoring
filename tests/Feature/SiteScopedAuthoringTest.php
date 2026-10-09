@@ -15,7 +15,9 @@ use Capell\FrontendAuthoring\Data\EditableRegionPayloadData;
 use Capell\FrontendAuthoring\Livewire\EditRegionField;
 use Capell\FrontendAuthoring\Support\EditableRegionRegistry;
 use Capell\FrontendAuthoring\Support\EditableRegionSigner;
+use Capell\LayoutBuilder\Support\LayoutBuilderAdminRegistrar;
 use Capell\Tests\Fixtures\Models\User;
+use Filament\Panel;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
@@ -263,6 +265,60 @@ it('authorises signed editor requests and livewire saves in the page site and de
     expect($translation->fresh()?->title)->toBe('Scoped editor title')
         ->and(resolve(PermissionRegistrar::class)->getPermissionsTeamId())->toBe($other->site_id);
 });
+
+it('opens the returned signed edit URLs on an alias domain when the page URL uses another domain', function (string $canonicalDomain, string $requestDomain): void {
+    filament()->registerPanel(Panel::make()->id('authoring-domains')->default()->authGuard('web'));
+    resolve(LayoutBuilderAdminRegistrar::class)->register();
+    $pageUrl = siteScopedAuthoringPage($canonicalDomain);
+    $canonicalSiteDomain = $pageUrl->siteDomain;
+    SiteDomain::factory()->for($pageUrl->site)->for($pageUrl->language)->create([
+        'scheme' => 'https', 'domain' => $requestDomain, 'path' => null, 'status' => true, 'default' => false,
+    ]);
+    $pageUrl->setRelation('siteDomain', $canonicalSiteDomain);
+    expect($pageUrl->full_url)->toBe('https://' . $canonicalDomain . '/current');
+
+    $user = User::factory()->create();
+    $user->assignRoleForSite($pageUrl->site, siteScopedAuthoringRole('editor'));
+    actingAs($user);
+
+    $regions = siteScopedAuthoringBeaconRegions('https://' . $requestDomain . '/current');
+    expect($regions)->toHaveCount(4);
+
+    foreach ($regions as $region) {
+        $editUrl = siteScopedAuthoringEditUrl($region);
+        expect(parse_url($editUrl, PHP_URL_HOST))->toBe($requestDomain);
+        get($editUrl)->assertOk();
+
+        $payload = siteScopedAuthoringPayload($region);
+        expect($payload->currentUrl)->toBe($pageUrl->full_url)
+            ->and(ValidateEditableRegionPayloadAction::run($payload, $user)->currentUrl)->toBe($payload->currentUrl);
+    }
+})->with([
+    'domain B beacon with domain A page URL' => ['domain-a-authoring.test', 'domain-b-authoring.test'],
+    'domain A beacon with domain B page URL' => ['domain-b-authoring.test', 'domain-a-authoring.test'],
+]);
+
+it('returns no authoring markup to anonymous or non-admin visitors on either site domain', function (string $canonicalDomain, string $requestDomain, bool $authenticated): void {
+    $pageUrl = siteScopedAuthoringPage($canonicalDomain);
+    SiteDomain::factory()->for($pageUrl->site)->for($pageUrl->language)->create([
+        'scheme' => 'https', 'domain' => $requestDomain, 'path' => null, 'status' => true, 'default' => false,
+    ]);
+
+    if ($authenticated) {
+        actingAs(User::factory()->create());
+    }
+
+    foreach ([$canonicalDomain, $requestDomain] as $domain) {
+        postJson('https://' . $domain . '/beacon', ['url' => 'https://' . $domain . '/current'])
+            ->assertOk()
+            ->assertExactJson([]);
+    }
+})->with([
+    'anonymous with domain A page URL' => ['domain-a-authoring.test', 'domain-b-authoring.test', false],
+    'anonymous with domain B page URL' => ['domain-b-authoring.test', 'domain-a-authoring.test', false],
+    'non-admin with domain A page URL' => ['domain-a-authoring.test', 'domain-b-authoring.test', true],
+    'non-admin with domain B page URL' => ['domain-b-authoring.test', 'domain-a-authoring.test', true],
+]);
 
 it('validates beacon region identities across domains and a fresh full_url lookup', function (bool $otherHost): void {
     $pageUrl = siteScopedAuthoringPage('primary-authoring.test');
