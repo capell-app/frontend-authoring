@@ -314,6 +314,7 @@ window.CapellFrontendAuthoring = window.CapellFrontendAuthoring || (function () 
 html.capell-authoring-editing .capell-authoring-region { outline: 2px solid rgba(37, 99, 235, .72); outline-offset: 4px; }
 .capell-authoring-overlay-layer { inset: 0; pointer-events: none; position: fixed; z-index: 2147482999; }
 .capell-authoring-control { align-items: flex-end; display: flex; flex-direction: column; gap: 6px; opacity: 0; pointer-events: none; position: fixed; transform: translateY(-4px); visibility: hidden; }
+.capell-authoring-control[hidden] { display: none; }
 html.capell-authoring-editing .capell-authoring-control { opacity: 1; pointer-events: auto; transform: translateY(0); visibility: visible; }
 .capell-authoring-control__button, .capell-authoring-menu__item { align-items: center; background: #111827; border: 0; border-radius: 999px; color: #fff; cursor: pointer; display: inline-flex; font: 700 12px/1 ui-sans-serif, system-ui, sans-serif; gap: 6px; min-height: 32px; padding: 8px 11px; white-space: nowrap; }
 .capell-authoring-control__button:focus-visible, .capell-authoring-menu__item:focus-visible, .capell-authoring-dock__details:focus-visible, .capell-authoring-dock__edit:focus-visible, .capell-authoring-modal__close:focus-visible { outline: 3px solid rgba(96, 165, 250, .85); outline-offset: 2px; }
@@ -512,7 +513,7 @@ html.capell-authoring-editing .capell-authoring-control { opacity: 1; pointer-ev
     }
 
     function computeBottomObstructionHeight() {
-        const ignored = new Set(['capell-authoring-dock']);
+        const ignored = new Set(['capell-authoring-dock', 'capell-authoring-overlay-layer']);
         const knownSelectors = ['#phpdebugbar', '.phpdebugbar', '[id^="debugbar"]'];
         const candidates = new Set();
 
@@ -590,6 +591,25 @@ html.capell-authoring-editing .capell-authoring-control { opacity: 1; pointer-ev
         });
     }
 
+    function editableTargetBounds(target) {
+        const rect = target.getBoundingClientRect();
+
+        if ((rect.width > 0 && rect.height > 0) || window.getComputedStyle(target).display !== 'contents') {
+            return rect;
+        }
+
+        // Boxless wrappers use their contents; empty editable regions use the enclosing layout.
+        const range = document.createRange();
+        range.selectNodeContents(target);
+        const contentsRect = range.getBoundingClientRect();
+
+        if (contentsRect.width > 0 && contentsRect.height > 0) {
+            return contentsRect;
+        }
+
+        return target.parentElement ? editableTargetBounds(target.parentElement) : contentsRect;
+    }
+
     function positionControl(control) {
         const target = control.capellAuthoringTarget;
 
@@ -599,7 +619,7 @@ html.capell-authoring-editing .capell-authoring-control { opacity: 1; pointer-ev
             return;
         }
 
-        const rect = target.getBoundingClientRect();
+        const rect = editableTargetBounds(target);
 
         if (rect.width <= 0 || rect.height <= 0 || rect.bottom < 0 || rect.top > window.innerHeight) {
             control.hidden = true;
@@ -614,8 +634,8 @@ html.capell-authoring-editing .capell-authoring-control { opacity: 1; pointer-ev
         const stackOffset = Number(control.capellAuthoringIndex || 0) * 38;
         const left = Math.max(16, Math.min(window.innerWidth - controlWidth - 16, rect.right - controlWidth));
         const preferredTop = rect.top - controlHeight - 8;
-        const baseTop = preferredTop > 8 ? preferredTop : rect.top + 8;
-        const top = Math.min(window.innerHeight - controlHeight - 16, baseTop + stackOffset);
+        const baseTop = Math.max(16, preferredTop > 8 ? preferredTop : rect.top + 8);
+        const top = Math.max(16, Math.min(window.innerHeight - controlHeight - 16, baseTop + stackOffset));
 
         control.style.left = `${left}px`;
         control.style.top = `${top}px`;

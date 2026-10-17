@@ -54,6 +54,10 @@ Screenshot contract: `docs/screenshots.json`.
 
 - `packages/frontend-authoring/database/migrations/2026_09_25_000001_create_frontend_authoring_field_revisions_table.php`
 
+### Filament classes
+
+- `AuthoringMarkerPanelExtender`
+
 ### Livewire components
 
 - `EditRegionField`
@@ -72,11 +76,6 @@ Screenshot contract: `docs/screenshots.json`.
 
 - `ForgetAuthoringMarkerOnLogout`
 
-### Filament integration
-
-- `AuthoringMarkerPanelExtender`
-- `QueueAuthoringMarker`
-
 ### Actions
 
 - `AuthorizeEditableRegionAction`
@@ -85,6 +84,7 @@ Screenshot contract: `docs/screenshots.json`.
 - `BuildEditableRegionManifestAction`
 - `ClearAffectedCachedUrlsAction`
 - `CollectAffectedCachedUrlsAction`
+- `InstallFrontendAuthoringPackageAction`
 - `UpdateEditableRegionAction`
 - `ValidateEditableRegionPayloadAction`
 
@@ -92,6 +92,10 @@ Screenshot contract: `docs/screenshots.json`.
 
 - `EditableRegionData`
 - `EditableRegionPayloadData`
+
+### Manifest action API
+
+- `install: Capell\FrontendAuthoring\Actions\InstallFrontendAuthoringPackageAction`
 
 ### Manifest contributions
 

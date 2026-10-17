@@ -115,24 +115,22 @@ it('queues the marker only after panel authentication and skips an existing cook
     expect(Cookie::queued(AuthoringMarker::COOKIE))->toBeNull();
 });
 
-it('does not throw when marker listeners run without a request or cookie jar', function (): void {
+it('tolerates unavailable cookie services when marker listeners run', function (): void {
     $request = app()->bound('request') ? app()->make('request') : null;
     $cookieJar = app()->bound('cookie') ? app()->make(CookieJar::class) : null;
 
     try {
         app()->forgetInstance('request');
         Cookie::clearResolvedInstance();
-        app()->instance('cookie', null);
+        $unavailableCookieJar = Mockery::mock(CookieJar::class);
+        $unavailableCookieJar->shouldReceive('make')->times(3)->andThrow(new RuntimeException('Cookie jar unavailable'));
+        $unavailableCookieJar->shouldNotReceive('queue');
+        Cookie::swap($unavailableCookieJar);
 
-        expect(static function (): void {
-            AuthoringMarker::queue();
-        })->not->toThrow(Throwable::class)
-            ->and(static function (): void {
-                AuthoringMarker::forget();
-            })->not->toThrow(Throwable::class)
-            ->and(static function (): void {
-                Event::dispatch(new Logout('web', new User));
-            })->not->toThrow(Throwable::class);
+        AuthoringMarker::queue();
+        AuthoringMarker::forget();
+        Event::dispatch(new Logout('web', new User));
+
     } finally {
         if ($request !== null) {
             app()->instance('request', $request);

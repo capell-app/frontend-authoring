@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Capell\Admin\Contracts\Extenders\AdminPanelExtender;
+use Capell\Core\Actions\RuntimeRefresh\RefreshInstalledPackageRuntimeAction;
 use Capell\Core\Facades\CapellCore;
 use Capell\Frontend\Support\Render\RenderHookRegistry;
 use Capell\FrontendAuthoring\Filament\Extenders\AuthoringMarkerPanelExtender;
@@ -12,7 +13,7 @@ use Capell\FrontendAuthoring\Providers\FrontendAuthoringServiceProvider;
 use Capell\FrontendAuthoring\Support\CoreBeaconCompatibility;
 use Capell\FrontendAuthoring\Support\RenderHooks\RegisterBeaconHook;
 use Illuminate\Auth\Events\Logout;
-use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Events\Dispatcher;
 use Illuminate\Foundation\Application;
 
 it('registers authoring package metadata for install workflows', function (): void {
@@ -24,7 +25,7 @@ it('registers authoring package metadata for install workflows', function (): vo
         ->and($package->getDescription())->toBe('In-page (frontend) editing for Capell: an admin-only beacon adds inline edit controls to live pages without leaking any editor markup or signed URLs into public or cached output.');
 });
 
-it('registers the panel middleware and logout listener once across repeated boot', function (): void {
+it('registers the panel middleware and logout listener once across repeated refresh', function (): void {
     $application = resolve(Application::class);
     $adminProvider = $application->getProvider(AdminServiceProvider::class);
     $frontendAuthoringProvider = $application->getProvider(FrontendAuthoringServiceProvider::class);
@@ -33,16 +34,13 @@ it('registers the panel middleware and logout listener once across repeated boot
         throw new RuntimeException('The frontend authoring providers were not registered.');
     }
 
-    $adminProvider->boot();
-    $adminProvider->boot();
-
-    $frontendAuthoringProvider->boot();
-    $frontendAuthoringProvider->boot();
+    $package = CapellCore::getPackage(FrontendAuthoringServiceProvider::$packageName);
+    RefreshInstalledPackageRuntimeAction::run($package);
+    RefreshInstalledPackageRuntimeAction::run($package);
 
     $panelExtenders = collect($application->tagged(AdminPanelExtender::TAG))
         ->filter(static fn (mixed $extender): bool => $extender instanceof AuthoringMarkerPanelExtender);
-    $listenersProperty = new ReflectionProperty(resolve(Dispatcher::class), 'listeners');
-    $listeners = $listenersProperty->getValue(resolve(Dispatcher::class));
+    $listeners = resolve(Dispatcher::class)->getRawListeners();
     $logoutListeners = [];
     if (is_array($listeners) && is_array($listeners[Logout::class] ?? null)) {
         $logoutListeners = $listeners[Logout::class];

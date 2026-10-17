@@ -75,6 +75,7 @@ return [
         'media' => 'Media',
     ],
     'toggle_edit_mode' => 'Toggle edit mode',
+    'unsupported_field_value' => 'This value cannot be edited as text. Use the page editor to edit structured content.',
     'updated' => 'Updated',
     'updated_by' => 'by',
 ];

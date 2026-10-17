@@ -4,11 +4,11 @@
 
 ## What it does
 
-Frontend Authoring lets authorised administrators edit selected fields while viewing the public site. The public HTML remains ordinary cacheable output: after the page loads, the browser calls an authenticated beacon and only that response can add the authoring dock, editable-region metadata, and signed editor links.
+Frontend Authoring lets authorised administrators edit selected fields while viewing the public site. Anonymous HTML and the shared cache contain no authoring script. For an authorised administrator, response middleware adds the beacon script after shared-cache rendering and marks the response private and non-cacheable. After the page loads, the browser calls an authenticated beacon and only that response can add the authoring dock, editable-region metadata, and signed editor links.
 
 ## Setup requirements
 
-Install Admin, Core, Frontend, and HTML Cache first. Frontend Authoring has no migrations or settings screen. Its host configuration controls whether it is enabled, the page selectors, and whether compatible edits require approval:
+Install Admin, Core, Frontend, and HTML Cache first. Frontend Authoring installs a field-revision table and has no settings screen. Its host configuration controls whether it is enabled, the page selectors, and whether compatible edits require approval:
 
 - `CAPELL_FRONTEND_AUTHORING` enables the beacon runtime and defaults to true;
 - `CAPELL_FRONTEND_AUTHORING_REQUIRE_APPROVAL` enables the Publishing Studio path and defaults to false; and

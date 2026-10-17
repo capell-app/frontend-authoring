@@ -2,23 +2,31 @@
 
 declare(strict_types=1);
 
+use Capell\Admin\Providers\AdminServiceProvider as CapellAdminServiceProvider;
+use Capell\BlockLibrary\Providers\BlockLibraryServiceProvider;
+use Capell\Core\Facades\CapellCore;
 use Capell\Core\Models\Language;
 use Capell\Core\Models\Page;
 use Capell\Core\Models\PageUrl;
 use Capell\Core\Models\Site;
 use Capell\Core\Models\SiteDomain;
 use Capell\Core\Models\Translation;
+use Capell\Core\Support\Packages\InstalledRuntimeLifecycle;
+use Capell\Core\Support\Permissions\PermissionTeamContext;
 use Capell\Frontend\Contracts\AdminAccessCheckerInterface;
 use Capell\FrontendAuthoring\Actions\BuildEditableRegionManifestAction;
 use Capell\FrontendAuthoring\Actions\ValidateEditableRegionPayloadAction;
 use Capell\FrontendAuthoring\Data\EditableRegionPayloadData;
+use Capell\FrontendAuthoring\Enums\EditableRegionSurface;
 use Capell\FrontendAuthoring\Livewire\EditRegionField;
 use Capell\FrontendAuthoring\Support\EditableRegionRegistry;
 use Capell\FrontendAuthoring\Support\EditableRegionSigner;
+use Capell\LayoutBuilder\LayoutBuilderServiceProvider;
 use Capell\LayoutBuilder\Support\LayoutBuilderAdminRegistrar;
 use Capell\Tests\Fixtures\Models\User;
 use Filament\Panel;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
 
@@ -32,6 +40,20 @@ use Spatie\Permission\PermissionRegistrar;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 beforeEach(function (): void {
+    // These scenarios exercise the complete optional Layout Builder runtime.
+    // RefreshDatabase owns rollback; do not register a second migration teardown.
+    $this->artisan('migrate', [
+        '--path' => dirname(__DIR__, 3) . '/layout-builder/database/migrations',
+        '--realpath' => true,
+    ])->run();
+    CapellCore::forcePackageInstalled(CapellAdminServiceProvider::$packageName);
+    app()->register(CapellAdminServiceProvider::class);
+    CapellCore::forcePackageInstalled(BlockLibraryServiceProvider::$packageName);
+    app()->register(BlockLibraryServiceProvider::class);
+    CapellCore::forcePackageInstalled(LayoutBuilderServiceProvider::$packageName);
+    app()->register(LayoutBuilderServiceProvider::class);
+    resolve(InstalledRuntimeLifecycle::class)->refresh(LayoutBuilderServiceProvider::$packageName);
+
     config(['permission.teams' => true, 'capell-frontend-authoring.enabled' => true]);
     resolve(PermissionRegistrar::class)->teams = true;
     resolve(PermissionRegistrar::class)->forgetCachedPermissions();
@@ -278,18 +300,33 @@ it('opens the returned signed edit URLs on an alias domain when the page URL use
     expect($pageUrl->full_url)->toBe('https://' . $canonicalDomain . '/current');
 
     $user = User::factory()->create();
-    $user->assignRoleForSite($pageUrl->site, siteScopedAuthoringRole('editor'));
+    $role = siteScopedAuthoringRole('editor');
+    $user->assignRoleForSite($pageUrl->site, $role);
     actingAs($user);
 
     $regions = siteScopedAuthoringBeaconRegions('https://' . $requestDomain . '/current');
     expect($regions)->toHaveCount(4);
 
+    $previousTeam = resolve(PermissionRegistrar::class)->getPermissionsTeamId();
     foreach ($regions as $region) {
         $editUrl = siteScopedAuthoringEditUrl($region);
         expect(parse_url($editUrl, PHP_URL_HOST))->toBe($requestDomain);
-        get($editUrl)->assertOk();
-
         $payload = siteScopedAuthoringPayload($region);
+        if ($payload->surface === EditableRegionSurface::LayoutBuilder) {
+            // The layout editor also requires the real page-content ability.
+            get($editUrl)->assertForbidden();
+            expect(resolve(PermissionRegistrar::class)->getPermissionsTeamId())->toBe($previousTeam);
+            $role->givePermissionTo(Permission::findOrCreate('EditContent:Page', 'web'));
+            $user->unsetRelation('roles')->unsetRelation('permissions');
+            expect(PermissionTeamContext::run(
+                $pageUrl->site_id,
+                fn (): bool => Gate::forUser($user)->allows('editContent', $pageUrl->pageable),
+                $user,
+            ))->toBeTrue();
+        }
+        get($editUrl)->assertOk();
+        expect(resolve(PermissionRegistrar::class)->getPermissionsTeamId())->toBe($previousTeam);
+
         expect($payload->currentUrl)->toBe($pageUrl->full_url)
             ->and(ValidateEditableRegionPayloadAction::run($payload, $user)->currentUrl)->toBe($payload->currentUrl);
     }

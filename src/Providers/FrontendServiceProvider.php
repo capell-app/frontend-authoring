@@ -4,24 +4,38 @@ declare(strict_types=1);
 
 namespace Capell\FrontendAuthoring\Providers;
 
-use Capell\Core\Facades\CapellCore;
+use Capell\Core\Support\Packages\RegistersInstalledRuntime;
 use Capell\Frontend\Enums\RenderHookLocation;
 use Capell\Frontend\Support\Render\FrontendHookRegistrar;
+use Capell\Frontend\Support\Routing\FrontendRouteMiddlewareRegistry;
+use Capell\FrontendAuthoring\Http\Middleware\InjectAuthorisedBeacon;
 use Capell\FrontendAuthoring\Support\CoreBeaconCompatibility;
 use Capell\FrontendAuthoring\Support\RenderHooks\RegisterBeaconHook;
+use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
+use Override;
 
 final class FrontendServiceProvider extends ServiceProvider
 {
-    private bool $registered = false;
+    use RegistersInstalledRuntime;
 
-    public function boot(): void
+    #[Override]
+    public function register(): void
     {
-        if ($this->registered
-            || ! CapellCore::isPackageInstalled(FrontendAuthoringServiceProvider::$packageName)
-            || ! CoreBeaconCompatibility::supportsPackageHook()) {
+        $this->registerInstalledRuntime(FrontendAuthoringServiceProvider::$packageName, 'frontend');
+    }
+
+    protected function bootInstalledRuntime(): void
+    {
+        if (! CoreBeaconCompatibility::supportsPackageHook()) {
             return;
         }
+
+        // Wrap the HTML cache and web session so shared bytes stay anonymous.
+        $middleware = resolve(FrontendRouteMiddlewareRegistry::class);
+        $middleware->insertBefore('web', [InjectAuthorisedBeacon::class]);
+        // Late installation can activate after Core has materialised this group.
+        resolve(Router::class)->middlewareGroup('capell-frontend', $middleware->all());
 
         resolve(FrontendHookRegistrar::class)->contribute(
             location: RenderHookLocation::BodyEnd,
@@ -30,7 +44,5 @@ final class FrontendServiceProvider extends ServiceProvider
             key: 'frontend-authoring-beacon',
             cacheSafe: true,
         );
-
-        $this->registered = true;
     }
 }

@@ -5,16 +5,24 @@ declare(strict_types=1);
 namespace Capell\FrontendAuthoring\Providers;
 
 use Capell\Admin\Contracts\Extenders\AdminPanelExtender;
-use Capell\Core\Facades\CapellCore;
+use Capell\Core\Support\Packages\RegistersInstalledRuntime;
 use Capell\FrontendAuthoring\Filament\Extenders\AuthoringMarkerPanelExtender;
 use Illuminate\Support\ServiceProvider;
+use Override;
 
 final class AdminServiceProvider extends ServiceProvider
 {
-    public function boot(): void
+    use RegistersInstalledRuntime;
+
+    #[Override]
+    public function register(): void
     {
-        if (! CapellCore::isPackageInstalled(FrontendAuthoringServiceProvider::$packageName)
-            || ! interface_exists(AdminPanelExtender::class)
+        $this->registerInstalledRuntime(FrontendAuthoringServiceProvider::$packageName, 'admin');
+    }
+
+    protected function bootInstalledRuntime(): void
+    {
+        if (! interface_exists(AdminPanelExtender::class)
             || $this->isPanelExtenderRegistered()) {
             return;
         }

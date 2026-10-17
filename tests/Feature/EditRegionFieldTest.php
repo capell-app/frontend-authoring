@@ -23,6 +23,8 @@ use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\get;
+use function Pest\Laravel\getJson;
 
 beforeEach(function (): void {
     Livewire::component('edit-region-field', EditRegionField::class);
@@ -35,7 +37,7 @@ it('declares beacon validation and passes activity middleware through unchanged'
 
     $response = $middleware->handle(
         $httpRequest,
-        fn (Request $nextRequest): string => 'handled:' . $nextRequest->input('url'),
+        fn (Request $nextRequest): string => 'handled:' . $nextRequest->string('url')->toString(),
     );
 
     expect($request->authorize())->toBeTrue()
@@ -70,6 +72,90 @@ it('loads current editable values and saves text updates from the livewire edito
         ->assertDispatched('capell-authoring-saved');
 
     expect($translation->fresh()?->title)->toBe('Updated title');
+});
+
+it('refuses structured content in the signed region editor without changing it', function (): void {
+    config(['app.debug' => false]);
+    bindEditRegionFieldAdminAccess(true);
+    allowEditRegionFieldFrontendAuthoringEdits();
+    actingAs(User::factory()->create());
+
+    $translation = createEditRegionFieldTranslation();
+    $page = $translation->translatable;
+    assert($page instanceof Page);
+    $page->forceFill(['content_structure_override' => 'blocks'])->save();
+    PageUrl::query()->where('pageable_id', $page->getKey())->where('pageable_type', $page->getMorphClass())->update(['url' => '/']);
+    $content = [['type' => 'content', 'data' => ['content' => '<p>Home page content</p>']]];
+    $translation->forceFill(['content' => $content])->save();
+
+    $signer = resolve(EditableRegionSigner::class);
+    $region = $signer->decode(editableRegionFieldPayload($translation, 'content', type: 'html'));
+    expect($translation->fresh()?->content)->toBe($content)
+        ->and($region->regionKey)->toBe('page.content')
+        ->and($region->model)->toBe(Translation::class);
+
+    $url = $signer->signedEditUrl($region);
+    get($url)->assertUnprocessable()
+        ->assertSee('This value cannot be edited as text. Use the page editor to edit structured content.');
+    getJson($url)
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'This value cannot be edited as text. Use the page editor to edit structured content.');
+
+    expect($translation->fresh()?->content)->toBe($content);
+});
+
+it('refuses non-string metadata in the signed textarea editor without changing it', function (mixed $value): void {
+    bindEditRegionFieldAdminAccess(true);
+    allowEditRegionFieldFrontendAuthoringEdits();
+    actingAs(User::factory()->create());
+
+    $translation = createEditRegionFieldTranslation(['meta' => ['description' => $value]]);
+    $signer = resolve(EditableRegionSigner::class);
+    $region = $signer->decode(editableRegionFieldPayload($translation, 'meta.description', type: 'textarea'));
+
+    getJson($signer->signedEditUrl($region))
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'This value cannot be edited as text. Use the page editor to edit structured content.');
+
+    expect($translation->fresh()?->meta)->toHaveKey('description', $value);
+})->with([
+    'array' => [['nested' => 'Structured description']],
+    'number' => [42],
+    'boolean' => [false],
+]);
+
+it('keeps string and absent values usable in the region editor', function (?string $value): void {
+    bindEditRegionFieldAdminAccess(true);
+    allowEditRegionFieldFrontendAuthoringEdits();
+    actingAs(User::factory()->create());
+
+    $translation = createEditRegionFieldTranslation(['meta' => ['description' => $value]]);
+    $payload = editableRegionFieldPayload($translation, 'meta.description', type: 'textarea');
+
+    Livewire::test('edit-region-field', ['payload' => $payload])
+        ->assertSet('data.value', $value ?? '')
+        ->set('data.value', 'Updated description')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect($translation->fresh()?->meta)->toHaveKey('description', 'Updated description');
+})->with(['string' => ['Original description'], 'empty' => [''], 'null' => [null]]);
+
+it('rejects array form state without saving it', function (): void {
+    bindEditRegionFieldAdminAccess(true);
+    allowEditRegionFieldFrontendAuthoringEdits();
+    actingAs(User::factory()->create());
+
+    $translation = createEditRegionFieldTranslation();
+    $payload = editableRegionFieldPayload($translation, 'content', type: 'html');
+
+    Livewire::test('edit-region-field', ['payload' => $payload])
+        ->set('data.value', ['unexpected' => 'Array input'])
+        ->call('save')
+        ->assertHasErrors('data.value')
+        ->assertNotDispatched('capell-authoring-saved');
+
+    expect($translation->fresh()?->content)->toBe('<p>Original content</p>');
 });
 
 it('refreshes the field version after a successful save', function (): void {
@@ -197,6 +283,7 @@ function bindEditRegionFieldAdminAccess(bool $isAdmin): void
     {
         public function __construct(private bool $isAdmin) {}
 
+        #[Override]
         public function isAdmin(Authenticatable $user): bool
         {
             return $this->isAdmin;

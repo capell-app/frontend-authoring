@@ -34,6 +34,7 @@ use Capell\PublishingStudio\WorkspaceRegistry;
 use Capell\Tests\Fixtures\Models\User;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\QueryException;
@@ -795,6 +796,7 @@ it('protects the edit region route with authentication admin access and signed u
     $request->setUserResolver(fn (): User => $user);
 
     $view = resolve(EditRegionController::class)->__invoke($request, $encodedPayload);
+    $this->assertInstanceOf(View::class, $view);
 
     expect($view->name())->toBe('capell::editor.region')
         ->and($view->getData())->toHaveKey('payload', $encodedPayload);
@@ -862,6 +864,7 @@ it('renders package media editor regions through the registered media surface', 
     $request->setUserResolver(fn (): User => $user);
 
     $view = resolve(EditRegionController::class)->__invoke($request, $encodedPayload);
+    $this->assertInstanceOf(View::class, $view);
 
     expect($view->name())->toBe('capell::editor.region')
         ->and($view->getData())->toMatchArray([

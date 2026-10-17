@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Capell\FrontendAuthoring\Providers;
 
-use Capell\Core\Facades\CapellCore;
 use Capell\Core\Models\PageUrl;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
+use Capell\Core\Support\Packages\RouteGroupIsolation;
 use Capell\FrontendAuthoring\Contracts\AuthoringMarkerEligibility;
 use Capell\FrontendAuthoring\Data\EditableRegionPayloadData;
 use Capell\FrontendAuthoring\Http\Middleware\PassThroughActivityMiddleware;
@@ -22,6 +22,7 @@ use Capell\FrontendAuthoring\Support\EditorSurfaces\MediaEditorSurface;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
@@ -31,8 +32,6 @@ use Spatie\LaravelPackageTools\Package;
 
 final class FrontendAuthoringServiceProvider extends AbstractPackageServiceProvider
 {
-    private const string EVENT_LISTENERS_REGISTERED = 'capell.frontend-authoring.event-listeners-registered';
-
     public static string $name = 'capell-frontend-authoring';
 
     public static string $packageName = 'capell-app/frontend-authoring';
@@ -51,29 +50,14 @@ final class FrontendAuthoringServiceProvider extends AbstractPackageServiceProvi
     {
         parent::boot();
         $this->registerLaravelAssetPublishGroup();
-
-        if (! $this->isPackageInstalled()) {
-            return;
-        }
-
-        $this->app->register(FrontendServiceProvider::class);
-        $this->loadTranslationsFrom(__DIR__ . '/../../resources/lang', 'capell-frontend-authoring');
-        $this->loadViewsFrom(__DIR__ . '/../../resources/views', 'capell');
-        $this->registerFallbackMiddlewareAliases();
-        $this->registerAuthorizationGates();
-        if (! $this->app->bound(self::EVENT_LISTENERS_REGISTERED)) {
-            Event::listen(Logout::class, ForgetAuthoringMarkerOnLogout::class);
-            $this->app->instance(self::EVENT_LISTENERS_REGISTERED, true);
-        }
-
-        Livewire::component('capell-frontend-authoring.edit-region-field', EditRegionField::class);
-        $this->loadRoutesFrom(__DIR__ . '/../../routes/web.php');
     }
 
     #[Override]
     public function registeringPackage(): void
     {
         parent::registeringPackage();
+
+        $this->app->register(FrontendServiceProvider::class);
 
         $this->mergeConfigFrom(__DIR__ . '/../../config/capell-frontend-authoring.php', 'capell-frontend-authoring');
         EncryptCookies::except(AuthoringMarker::COOKIE);
@@ -93,9 +77,18 @@ final class FrontendAuthoringServiceProvider extends AbstractPackageServiceProvi
     }
 
     #[Override]
-    protected function isPackageInstalled(): bool
+    protected function bootInstalledRuntime(): void
     {
-        return CapellCore::isPackageInstalled(self::$packageName);
+        $this->loadTranslationsFrom(__DIR__ . '/../../resources/lang', 'capell-frontend-authoring');
+        $this->loadViewsFrom(__DIR__ . '/../../resources/views', 'capell');
+        $this->registerFallbackMiddlewareAliases();
+        $this->registerAuthorizationGates();
+        Event::listen(Logout::class, ForgetAuthoringMarkerOnLogout::class);
+
+        Livewire::component('capell-frontend-authoring.edit-region-field', EditRegionField::class);
+        RouteGroupIsolation::run($this->app->make(Router::class), function (): void {
+            $this->loadRoutesFrom(__DIR__ . '/../../routes/web.php');
+        });
     }
 
     private function registerLaravelAssetPublishGroup(): void

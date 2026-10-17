@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * This test does not assert anything itself. It renders the *real* production
+ * This test verifies fixture creation rather than browser interactions. It renders the *real* production
  * `capell::authoring.bootstrap-script` view (the exact code path the beacon
  * ships to an authenticated admin) against hand-built banner/region fixtures
  * and writes the result as standalone static HTML documents.
@@ -83,14 +83,14 @@ HTML;
  */
 function dockFixtureRegion(string $id, string $label, string $selector, ?string $target = null): array
 {
-    return (new EditableRegionData(
+    return new EditableRegionData(
         id: $id,
         label: $label,
         type: EditableRegionInputType::Text,
         selector: $selector,
         editUrl: '/authoring/regions/fixture-' . $id,
         target: $target,
-    ))->toArray();
+    )->toArray();
 }
 
 it('writes the frontend authoring dock fixtures used by the Node/Playwright browser suite', function (): void {
@@ -108,6 +108,12 @@ it('writes the frontend authoring dock fixtures used by the Node/Playwright brow
     renderDockFixture('one-region', $baseBanner, [
         'title' => dockFixtureRegion('title', 'Page title', '#main h1:first-of-type', 'main-title'),
     ]);
+
+    renderDockFixture('contents-regions', $baseBanner, [
+        'layout' => dockFixtureRegion('layout', 'Page layout', '#main', 'page-layout'),
+        'content' => dockFixtureRegion('content', 'Page content', '#main .content-component', 'page-content'),
+        'empty' => dockFixtureRegion('empty', 'Empty page content', '#empty-content', 'empty-page-content'),
+    ], '<style>#main, .content-component, #empty-content { display: contents; } h1 { margin: 24px; }</style><div id="empty-content"></div>');
 
     // Title and description share a selector (as the real EditableRegionRegistry does),
     // so they group into one multi-item control. Content gets its own single control.
@@ -142,7 +148,7 @@ it('writes the frontend authoring dock fixtures used by the Node/Playwright brow
         '<div id="phpdebugbar" style="position:fixed;left:0;right:0;bottom:0;height:40px;background:#1f2937;color:#fff;z-index:999998;">Debugbar</div>',
     );
 
-    foreach (['zero-regions', 'one-region', 'many-regions', 'not-cached', 'long-metadata', 'cookie-bar', 'debug-bar'] as $fixture) {
+    foreach (['zero-regions', 'one-region', 'contents-regions', 'many-regions', 'not-cached', 'long-metadata', 'cookie-bar', 'debug-bar'] as $fixture) {
         expect(file_exists(dockFixtureOutputDirectory() . '/' . $fixture . '.html'))->toBeTrue();
     }
 });

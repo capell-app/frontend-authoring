@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Capell\FrontendAuthoring\Support\RenderHooks;
 
+use Capell\Frontend\Contracts\AdminAccessCheckerInterface;
 use Capell\Frontend\Contracts\RenderHookExtensionInterface;
 use Capell\Frontend\Data\RenderHookContext;
 use Capell\Frontend\Support\Assets\PublicFrontendAssetUrl;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Override;
@@ -20,6 +22,17 @@ final class RegisterBeaconHook implements RenderHookExtensionInterface
     #[Override]
     public function render(RenderHookContext $context): string
     {
+        // Authoring scripts belong only to the private response middleware,
+        // never to render output that a host may store in its shared cache.
+        return '';
+    }
+
+    public function renderForUser(?Authenticatable $user): string
+    {
+        if (! $user instanceof Authenticatable || config('capell-frontend-authoring.enabled') !== true || ! resolve(AdminAccessCheckerInterface::class)->isAdmin($user)) {
+            return '';
+        }
+
         $routeName = config('capell-page.frontend.route_name', 'capell-frontend.beacon');
 
         if (! is_string($routeName) || ! Route::has($routeName)) {

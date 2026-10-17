@@ -12,6 +12,7 @@ use Capell\FrontendAuthoring\Actions\ValidateEditableRegionPayloadAction;
 use Capell\FrontendAuthoring\Data\EditableRegionPayloadData;
 use Capell\FrontendAuthoring\Enums\EditableRegionInputType;
 use Capell\FrontendAuthoring\Exceptions\EditableRegionConflictException;
+use Capell\FrontendAuthoring\Exceptions\UnsupportedEditableRegionValueException;
 use Capell\FrontendAuthoring\Support\EditableRegionFieldVersion;
 use Capell\FrontendAuthoring\Support\EditableRegionSigner;
 use Closure;
@@ -24,6 +25,7 @@ use Filament\Schemas\Schema;
 use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Component as LivewireComponent;
 
@@ -94,10 +96,18 @@ class EditRegionField extends LivewireComponent implements HasForms
 
         /** @var array{value?: mixed} $state */
         $state = $this->form->getState();
+        $value = $state['value'] ?? '';
+
+        if (! is_string($value)) {
+            throw ValidationException::withMessages([
+                'data.value' => __('validation.string', ['attribute' => $this->label]),
+            ]);
+        }
+
         $region = $this->region($user);
 
         try {
-            $result = UpdateEditableRegionAction::run($region, (string) ($state['value'] ?? ''), $user);
+            $result = resolve(UpdateEditableRegionAction::class)->handle($region, $value, $user);
         } catch (EditableRegionConflictException $editableRegionConflictException) {
             $this->addError('data.value', $editableRegionConflictException->getMessage());
             $this->savedStatus = null;
@@ -141,14 +151,19 @@ class EditRegionField extends LivewireComponent implements HasForms
     private function currentValue(EditableRegionPayloadData $region, Model $record): string
     {
         if ($region->fieldKind()->isDirectAttribute()) {
-            return (string) $record->getAttribute($region->field);
+            $value = $record->getAttribute($region->field);
+        } elseif ($region->fieldKind()->isMetaAttribute()) {
+            $value = data_get((array) $record->getAttribute('meta'), substr($region->field, 5));
+        } else {
+            abort(403);
         }
 
-        if ($region->fieldKind()->isMetaAttribute()) {
-            return (string) data_get((array) $record->getAttribute('meta'), substr($region->field, 5), '');
+        // Serialising structured content into a text control would change its storage shape on save.
+        if (! is_string($value) && $value !== null) {
+            throw new UnsupportedEditableRegionValueException;
         }
 
-        abort(403);
+        return $value ?? '';
     }
 
     private function record(EditableRegionPayloadData $region): Model
@@ -165,7 +180,7 @@ class EditRegionField extends LivewireComponent implements HasForms
 
     private function region(AuthenticatableContract $user): EditableRegionPayloadData
     {
-        return ValidateEditableRegionPayloadAction::run(
+        return resolve(ValidateEditableRegionPayloadAction::class)->handle(
             resolve(EditableRegionSigner::class)->decode($this->payload),
             $user,
         );

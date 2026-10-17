@@ -15,11 +15,12 @@ use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Routing\Controller as BaseController;
 
 class EditRegionController extends BaseController
 {
-    public function __invoke(Request $request, string $payload): View
+    public function __invoke(Request $request, string $payload): View|Response
     {
         $user = $request->user();
         abort_unless($user instanceof AuthenticatableContract, 403);
@@ -28,7 +29,8 @@ class EditRegionController extends BaseController
         if (config('permission.teams')) {
             return PermissionTeamContext::run(
                 SiteAccess::forActor($user)->isGlobal() ? null : $regionPayload->siteId,
-                fn (): View => $this->renderRegion($request, $regionPayload),
+                // Nested Livewire components must render inside the site team.
+                fn (): Response => new Response($this->renderRegion($request, $regionPayload)->render()),
                 $user instanceof Model ? $user : null,
             );
         }
