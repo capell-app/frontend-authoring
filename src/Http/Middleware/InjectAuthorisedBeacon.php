@@ -23,15 +23,26 @@ final readonly class InjectAuthorisedBeacon
 
         if (! $request->isMethod('GET') || $response->getStatusCode() !== 200
             || ! str_contains($response->headers->get('Content-Type', ''), 'text/html')
-            || ! is_string($content) || stripos($content, '</body>') === false) {
+            || ! is_string($content)) {
             return $response;
+        }
+
+        $position = strripos($content, '</body>');
+        if ($position === false) {
+            // HTML minification may omit document end tags. Keep fragments out.
+            if (preg_match('/\A\s*(?:<!doctype\s+html(?:\s|>)|<html(?:\s|>))/i', $content) !== 1) {
+                return $response;
+            }
+
+            $position = strripos($content, '</html>');
+            if ($position === false) {
+                $position = strlen($content);
+            }
         }
 
         $script = $this->hook->renderForUser($userResolver());
 
-        $position = strripos($content, '</body>');
-
-        if ($script === '' || $position === false) {
+        if ($script === '') {
             return $response;
         }
 

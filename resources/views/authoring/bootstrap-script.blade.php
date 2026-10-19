@@ -535,38 +535,43 @@ html.capell-authoring-editing .capell-authoring-control { opacity: 1; pointer-ev
             });
         });
 
-        return Array.from(candidates).reduce((height, element) => {
-            const style = window.getComputedStyle(element);
+        const dock = document.getElementById('capell-authoring-dock');
+        if (! dock) {
+            return 0;
+        }
 
-            if (style.position !== 'fixed' && style.position !== 'sticky') {
-                return height;
+        const dockRect = dock.getBoundingClientRect();
+        const obstacles = Array.from(candidates).flatMap((element) => {
+            const style = window.getComputedStyle(element);
+            if ((style.position !== 'fixed' && style.position !== 'sticky')
+                || style.visibility === 'hidden' || Number(style.opacity) === 0) {
+                return [];
             }
 
             const rect = element.getBoundingClientRect();
+            return rect.width > 0 && rect.height > 0 ? [rect] : [];
+        }).sort((a, b) => b.bottom - a.bottom);
 
-            if (rect.height <= 0) {
-                return height;
-            }
+        // Work upwards so stacked floating controls also leave room for the dock.
+        return obstacles.reduce((height, rect) => {
+            const overlaps = rect.left < dockRect.right && rect.right > dockRect.left
+                && rect.top < dockRect.bottom - height && rect.bottom > dockRect.top - height;
 
-            const pinnedToBottom = rect.bottom >= window.innerHeight - 4;
-
-            return pinnedToBottom ? Math.max(height, rect.height) : height;
+            return overlaps ? Math.max(height, window.innerHeight - rect.top) : height;
         }, 0);
     }
 
     function updateDockOffset() {
+        // Measure the normal position on every update; an old offset must not feed back into itself.
+        document.documentElement.style.removeProperty('--capell-authoring-bottom-offset');
         const obstructionHeight = computeBottomObstructionHeight();
 
-        if (obstructionHeight <= 0) {
-            document.documentElement.style.removeProperty('--capell-authoring-bottom-offset');
-
-            return;
+        if (obstructionHeight > 0) {
+            document.documentElement.style.setProperty(
+                '--capell-authoring-bottom-offset',
+                `calc(${obstructionHeight}px + max(12px, env(safe-area-inset-bottom)))`,
+            );
         }
-
-        document.documentElement.style.setProperty(
-            '--capell-authoring-bottom-offset',
-            `calc(${obstructionHeight}px + max(12px, env(safe-area-inset-bottom)))`,
-        );
     }
 
     function overlayLayer() {

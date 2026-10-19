@@ -277,6 +277,47 @@ it('does not inject a beacon into anonymous cached HTML', function (): void {
         ->and($response->headers->hasCacheControlDirective('no-store'))->toBeFalse();
 });
 
+it('injects the private beacon into cached documents with omitted document end tags', function (string $html): void {
+    Route::post('/beacon', static fn (): string => 'beacon')->name('capell-frontend.beacon');
+    $request = Request::create('https://example.test/page');
+    $request->setUserResolver(static fn (): User => new User);
+
+    $storedResponse = response($html, 200, [
+        'Content-Type' => 'text/html',
+        'Cache-Control' => 'public, max-age=300',
+        'X-Frontend-Cache' => 'HIT',
+        'ETag' => 'shared',
+    ]);
+
+    $response = resolve(InjectAuthorisedBeacon::class)->handle($request, static fn (): Response => clone $storedResponse);
+    $content = $response->getContent();
+    assert(is_string($content));
+
+    expect($storedResponse->getContent())->toBe($html)
+        ->and($content)->toContain('<h1>Shared page</h1>')->toContain('frontend-authoring-beacon.js')
+        ->and(substr_count($content, 'frontend-authoring-beacon.js'))->toBe(1)
+        ->and($response->headers->get('Cache-Control'))->toContain('private')->toContain('no-store')
+        ->and($response->headers->has('X-Frontend-Cache'))->toBeFalse()
+        ->and($response->headers->has('ETag'))->toBeFalse();
+})->with([
+    'omitted body and html end tags' => ['<!doctype html><html lang="en"><head><title>Shared</title></head><body><h1>Shared page</h1>'],
+    'omitted body end tag' => ['<!doctype html><html lang="en"><head><title>Shared</title></head><body><h1>Shared page</h1></html>'],
+    'implicit document elements' => ['<!doctype html><title>Shared</title><h1>Shared page</h1>'],
+]);
+
+it('leaves html fragments and anonymous minified documents undecorated', function (string $html, bool $authenticated): void {
+    $request = Request::create('https://example.test/page');
+    $request->setUserResolver(static fn (): ?User => $authenticated ? new User : null);
+
+    $response = resolve(InjectAuthorisedBeacon::class)->handle($request, static fn (): ResponseFactory|Response => response($html, 200, ['Content-Type' => 'text/html']));
+
+    expect($response->getContent())->toBe($html)
+        ->and($response->headers->hasCacheControlDirective('no-store'))->toBeFalse();
+})->with([
+    'authenticated fragment' => ['<main><h1>Shared page</h1></main>', true],
+    'anonymous minified document' => ['<!doctype html><html lang="en"><body><h1>Shared page</h1>', false],
+]);
+
 it('resolves the authenticated web session after an anonymous response has rendered', function (): void {
     Route::post('/beacon', static fn (): string => 'beacon')->name('capell-frontend.beacon');
     Route::get('/private-beacon-session', static function (): ResponseFactory|Response {
