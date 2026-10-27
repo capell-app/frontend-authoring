@@ -37,6 +37,7 @@
     "entries": [
         {
             "id": "frontend-page-with-authoring-enabled",
+            "aliasOf": "capell-app-frontend-authoring-working",
             "title": "Frontend page with authoring enabled for admins.",
             "package": "frontend-authoring",
             "surface": "frontend",
@@ -72,7 +73,8 @@
                     "type": "waitFor",
                     "selector": ".capell-authoring-menu:not([hidden]) .capell-authoring-menu__item:text-is(\"Page title\")"
                 }
-            ]
+            ],
+            "fullPage": false
         },
         {
             "id": "capell-app-frontend-authoring-working",
@@ -107,7 +109,8 @@
                     "type": "waitFor",
                     "selector": ".capell-authoring-menu:not([hidden]) .capell-authoring-menu__item:text-is(\"Page title\")"
                 }
-            ]
+            ],
+            "fullPage": false
         },
         {
             "id": "capell-app-frontend-authoring-mobile",
@@ -143,7 +146,8 @@
                     "type": "waitFor",
                     "selector": ".capell-authoring-menu:not([hidden]) .capell-authoring-menu__item:text-is(\"Page title\")"
                 }
-            ]
+            ],
+            "fullPage": false
         },
         {
             "id": "frontend-authoring-admin-sidebar-menu-open",

@@ -28,25 +28,25 @@ return [
     'health' => [
         'beacon_route' => [
             'failed' => 'The admin beacon route is not registered.',
-            'label' => 'Frontend Authoring beacon route',
+            'label' => 'Frontend Authoring: editing link route registered',
             'passed' => 'The admin beacon route is registered.',
             'remediation' => 'Ensure FrontendAuthoringServiceProvider loads the package routes.',
         ],
         'configuration' => [
             'failed' => 'The capell-frontend-authoring configuration is not loaded.',
-            'label' => 'Frontend Authoring configuration',
+            'label' => 'Frontend Authoring: settings loaded',
             'passed' => 'The capell-frontend-authoring.enabled flag is readable.',
             'remediation' => 'Ensure FrontendAuthoringServiceProvider merges the package configuration.',
         ],
         'service_bindings' => [
             'failed' => 'Unresolvable bindings: :bindings.',
-            'label' => 'Frontend Authoring service bindings',
+            'label' => 'Frontend Authoring: editing services available',
             'passed' => 'The editable region registry, editor surface registry, and signer are resolvable.',
-            'remediation' => 'Ensure FrontendAuthoringServiceProvider registers the authoring service bindings.',
+            'remediation' => 'Register the authoring service bindings in FrontendAuthoringServiceProvider so editing registries and the signer can resolve.',
         ],
         'signing_secret' => [
             'failed' => 'No application key is available; edit payloads cannot be signed or verified.',
-            'label' => 'Frontend Authoring signing secret',
+            'label' => 'Frontend Authoring: signing secret configured',
             'passed' => 'An application key is available for signing edit payloads.',
             'remediation' => 'Set app.key so signed editor routes can be generated and validated.',
         ],

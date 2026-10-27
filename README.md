@@ -162,7 +162,13 @@ Screenshot contract: `docs/screenshots.json`.
 ## Quick Start
 
 1. Install the package: `composer require capell-app/frontend-authoring`.
-2. Open `/` and confirm the public output renders without admin state.
+2. Run `php artisan route:list` and verify the package routes are registered.
+
+## Upgrading
+
+No manual steps between minor versions.
+
+Read [CHANGELOG.md](CHANGELOG.md) before upgrading.
 
 ## Next Steps
 

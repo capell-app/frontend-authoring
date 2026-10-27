@@ -257,6 +257,7 @@ it('only enables tab focus for region controls while edit mode is active', funct
     expect($script)
         ->toContain('function setControlsEnabled(enabled)')
         ->toContain('button.tabIndex = enabled ? 0 : -1')
-        ->toContain('function positionControl(control)')
+        ->toContain('function positionControl(control, occupied)')
+        ->toContain('positionControl(control, occupied);')
         ->toContain('control.hidden = true');
 });

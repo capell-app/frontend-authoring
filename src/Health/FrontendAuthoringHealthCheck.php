@@ -68,6 +68,7 @@ final class FrontendAuthoringHealthCheck implements ChecksExtensionHealth
             remediation: $registered
                 ? null
                 : $this->translation('health.beacon_route.remediation'),
+            id: 'legacy.frontend.authoring.beacon.route',
         );
     }
 
@@ -89,6 +90,7 @@ final class FrontendAuthoringHealthCheck implements ChecksExtensionHealth
             remediation: $unresolvableBindings === []
                 ? null
                 : $this->translation('health.service_bindings.remediation'),
+            id: 'legacy.frontend.authoring.service.bindings',
         );
     }
 
@@ -108,6 +110,7 @@ final class FrontendAuthoringHealthCheck implements ChecksExtensionHealth
             remediation: $readable
                 ? null
                 : $this->translation('health.configuration.remediation'),
+            id: 'legacy.frontend.authoring.configuration',
         );
     }
 
@@ -127,6 +130,7 @@ final class FrontendAuthoringHealthCheck implements ChecksExtensionHealth
             remediation: $hasSecret
                 ? null
                 : $this->translation('health.signing_secret.remediation'),
+            id: 'legacy.frontend.authoring.signing.secret',
         );
     }
 

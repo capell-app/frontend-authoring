@@ -25,7 +25,7 @@ This guide is for authorised editors who make quick edits on the live site and o
 
 ### Turn on first
 
-- **In-context edits for trusted admins.** Use it for small text and content fixes where seeing the page helps.
+- In-context edits for trusted admins. Use it for small text and content fixes where seeing the page helps.
 
 ### How to turn inline editing on or off safely
 

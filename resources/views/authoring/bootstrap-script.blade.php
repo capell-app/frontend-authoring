@@ -277,6 +277,7 @@ window.CapellFrontendAuthoring = window.CapellFrontendAuthoring || (function () 
 
         activeMenu = null;
         activeMenuTrigger = null;
+        scheduleControlPositionUpdate();
     }
 
     function toggleMenu(menu, button) {
@@ -286,6 +287,7 @@ window.CapellFrontendAuthoring = window.CapellFrontendAuthoring || (function () 
         button.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
         activeMenu = shouldOpen ? menu : null;
         activeMenuTrigger = shouldOpen ? button : null;
+        scheduleControlPositionUpdate();
     }
 
     function closeDockPanel() {
@@ -615,7 +617,7 @@ html.capell-authoring-editing .capell-authoring-control { opacity: 1; pointer-ev
         return target.parentElement ? editableTargetBounds(target.parentElement) : contentsRect;
     }
 
-    function positionControl(control) {
+    function positionControl(control, occupied) {
         const target = control.capellAuthoringTarget;
 
         if (! target || ! target.isConnected) {
@@ -640,15 +642,29 @@ html.capell-authoring-editing .capell-authoring-control { opacity: 1; pointer-ev
         const left = Math.max(16, Math.min(window.innerWidth - controlWidth - 16, rect.right - controlWidth));
         const preferredTop = rect.top - controlHeight - 8;
         const baseTop = Math.max(16, preferredTop > 8 ? preferredTop : rect.top + 8);
-        const top = Math.max(16, Math.min(window.innerHeight - controlHeight - 16, baseTop + stackOffset));
+        const preferredPosition = Math.max(16, Math.min(window.innerHeight - controlHeight - 16, baseTop + stackOffset));
+        const candidates = [preferredPosition, 16, ...occupied.flatMap((bounds) => [
+            bounds.bottom + 6,
+            bounds.top - controlHeight - 6,
+        ])];
+        const top = candidates
+            .filter((candidate) => candidate >= 16 && candidate + controlHeight <= window.innerHeight - 16)
+            .filter((candidate) => occupied.every((bounds) => left + controlWidth <= bounds.left
+                || left >= bounds.right
+                || candidate + controlHeight + 6 <= bounds.top
+                || candidate >= bounds.bottom + 6))
+            .sort((first, second) => Math.abs(first - preferredPosition) - Math.abs(second - preferredPosition))[0]
+            ?? preferredPosition;
 
         control.style.left = `${left}px`;
         control.style.top = `${top}px`;
+        occupied.push({ left, right: left + controlWidth, top, bottom: top + controlHeight });
     }
 
     function updateControlPositions() {
+        const occupied = [];
         document.querySelectorAll('.capell-authoring-control').forEach((control) => {
-            positionControl(control);
+            positionControl(control, occupied);
         });
     }
 
