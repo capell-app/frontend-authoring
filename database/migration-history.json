@@ -1,0 +1,11 @@
+{
+    "create_frontend_authoring_field_revisions_table": {
+        "names": [
+            "2026_09_25_000001_create_frontend_authoring_field_revisions_table"
+        ],
+        "sha256": [
+            "2df8122db3c21861d610936b83ac2c0ab63c8f376100c1a3dbf3562ec8c8734a",
+            "ea319784c087272f6e1ea9bc19ebddaf29fda61487063404ef821f12dd7708d4"
+        ]
+    }
+}

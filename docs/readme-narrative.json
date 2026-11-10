@@ -9,7 +9,7 @@
         ]
     },
     "surfaceOutcome": {
-        "text": "Authorized admins see post-load edit controls on the live page, while anonymous and non-admin visitors receive no authoring payload, markers, model identifiers, or editor URLs.",
+        "text": "Authorised admins see post-load edit controls on the live page, while anonymous and non-admin visitors receive no authoring payload, markers, model identifiers, or editor URLs.",
         "evidence": [
             "docs/screenshots.json",
             "src/Http/Controllers/BeaconController.php",
@@ -18,7 +18,7 @@
     },
     "whyItMatters": {
         "developers": {
-            "text": "Editable-region registries, authorization and validation Actions, signed URLs, and targeted cache invalidation keep editing behavior outside public rendering and cached HTML.",
+            "text": "Editable-region registries, authorisation and validation Actions, signed URLs, and targeted cache invalidation keep editing behaviour outside public rendering and cached HTML.",
             "evidence": [
                 "src/Support/EditableRegionRegistry.php",
                 "src/Actions/AuthorizeEditableRegionAction.php",

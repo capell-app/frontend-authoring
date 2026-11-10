@@ -8,7 +8,7 @@
     "version": "1.0.0",
     "description": "In-page (frontend) editing for Capell: an admin-only beacon adds inline edit controls to live pages without leaking any editor markup or signed URLs into public or cached output.",
     "product": {
-        "group": "Capell Foundation",
+        "group": "Capell Essentials",
         "tier": "premium",
         "bundle": "foundation"
     },
@@ -25,7 +25,9 @@
         "conflicts": []
     },
     "providers": {
-        "metadata": [],
+        "metadata": [
+            "Capell\\FrontendAuthoring\\Providers\\MigrationMetadataServiceProvider"
+        ],
         "install": [],
         "runtime": [
             "Capell\\FrontendAuthoring\\Providers\\FrontendAuthoringServiceProvider"
@@ -80,15 +82,17 @@
         "riskTier": "critical",
         "publicSurface": {
             "routeNames": [
-                "capell-frontend.authoring.edit",
-                "capell-frontend.beacon"
+                "GET /authoring/regions/{payload} (capell-frontend.authoring.edit)",
+                "POST /beacon (capell-frontend.beacon)"
             ],
             "auth": "mixed",
-            "csrfExemptRoutes": ["capell-frontend.beacon"],
-            "signedRoutes": ["capell-frontend.authoring.edit"],
+            "csrfExemptRoutes": ["POST /beacon (capell-frontend.beacon)"],
+            "signedRoutes": [
+                "GET /authoring/regions/{payload} (capell-frontend.authoring.edit)"
+            ],
             "tokenizedRoutes": [],
             "webhookRoutes": [],
-            "throttledRoutes": ["capell-frontend.beacon"]
+            "throttledRoutes": ["POST /beacon (capell-frontend.beacon)"]
         },
         "sensitiveData": {
             "encryptedFields": [],
@@ -146,6 +150,22 @@
     },
     "marketplace": {
         "summary": "Edit page titles, descriptions and content straight from the live site: admins get inline edit controls after the page loads, while visitors and caches only ever see ordinary HTML.",
+        "problem": "Editors looking at a live page must find the corresponding fields in admin before making changes.",
+        "outcome": "Authorised administrators have editing controls on the page they are reviewing.",
+        "faq": [
+            {
+                "question": "Who sees in-page editing controls?",
+                "answer": "Authorised administrators receive edit controls after the public page loads."
+            },
+            {
+                "question": "What do anonymous visitors receive?",
+                "answer": "They receive no authoring payload, markers, model identifiers or editor URLs."
+            },
+            {
+                "question": "How are editable regions exposed?",
+                "answer": "An admin-only beacon returns editable regions and signed editor URLs after page load."
+            }
+        ],
         "screenshots": [
             {
                 "path": "docs/assets/marketplace/extension-card.jpg",

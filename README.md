@@ -2,130 +2,50 @@
 
 <!-- prettier-ignore-start -->
 
-## What This Plugin Adds
-
-Frontend Authoring is an **Available**, **Schema-owning** Capell package in the **Capell Foundation** product group. It ships as `capell-app/frontend-authoring` and extends these surfaces: frontend, console.
+## What It Does
 
 Frontend Authoring adds in-page editing through an admin-only beacon that returns editable regions and signed editor URLs after an ordinary public page has loaded.
 
-Authorized admins see post-load edit controls on the live page, while anonymous and non-admin visitors receive no authoring payload, markers, model identifiers, or editor URLs.
+- **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/extensions/frontend-authoring).
+- **Licence:** Check the licence terms on the [Capell Marketplace listing](https://capell.app/extensions/frontend-authoring).
+- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.66`, `capell-app/core ^1.0.75`, `capell-app/frontend ^1.0.72`, `capell-app/html-cache ^1.0`, `filament/filament ^5.7.6`, `spatie/laravel-package-tools ^1.14`.
+- **Install:** `composer require capell-app/frontend-authoring`.
 
-Status details:
+Authorised admins see post-load edit controls on the live page, while anonymous and non-admin visitors receive no authoring payload, markers, model identifiers, or editor URLs.
 
-- Status: Available
-- Tier: premium
-- Bundle: foundation
-- Composer package: `capell-app/frontend-authoring`
-- Namespace: `Capell\FrontendAuthoring`
-- Theme key: not applicable
+## Who It Is For
 
-## Why It Matters
-
-**For developers:** Editable-region registries, authorization and validation Actions, signed URLs, and targeted cache invalidation keep editing behavior outside public rendering and cached HTML.
+**For developers:** Editable-region registries, authorisation and validation Actions, signed URLs, and targeted cache invalidation keep editing behaviour outside public rendering and cached HTML.
 
 **For teams:** Editors can make contextual page changes without searching through the admin, using either direct updates or the configured approval workflow.
 
-## Screens And Workflow
+## Quick Start
 
-Screenshot contract: `docs/screenshots.json`.
+1. Install the package: `composer require capell-app/frontend-authoring`.
+2. Run `php artisan route:list` and verify the package routes are registered.
+
+## Configure
+
+- **Configuration files:** `config/capell-frontend-authoring.php`.
+
+## Limits And Pitfalls
+
+- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.66`, `capell-app/core ^1.0.75`, `capell-app/frontend ^1.0.72`, `capell-app/html-cache ^1.0`.
+- Run migrations before opening package resources or public routes.
+- Review middleware, throttling, signatures, and public-output safety in `routes/web.php` before exposing routes.
+- Keep public Blade and cached HTML free of authoring markers, model IDs, permissions, signed editor URLs, and lazy database queries.
+- Custom write integrations must preserve invalidation for `frontend-authoring` cache tags.
+
+## Screens And Workflow
 
 ![Capell app frontend authoring working on the public homepage](docs/screenshots/capell-app-frontend-authoring-working.png)
 
 ![Capell app frontend authoring working on mobile](docs/screenshots/capell-app-frontend-authoring-mobile.png)
 
-- Frontend page with authoring enabled for admins (frontend, supplementary evidence).
-- Capell app frontend authoring working on the public homepage (frontend, required evidence).
-- Capell app frontend authoring working on mobile (frontend, required evidence).
-- Beacon network request with admin sidebar menu open (admin, supplementary evidence).
-
-## Technical Shape
-
-### Service providers
-
-- `Capell\FrontendAuthoring\Providers\FrontendAuthoringServiceProvider`
-- `Capell\FrontendAuthoring\Providers\AdminServiceProvider`
-- `Capell\FrontendAuthoring\Providers\FrontendServiceProvider`
-
-### Config files
-
-- `packages/frontend-authoring/config/capell-frontend-authoring.php`
-
-### Migrations
-
-- `packages/frontend-authoring/database/migrations/2026_09_25_000001_create_frontend_authoring_field_revisions_table.php`
-
-### Filament classes
-
-- `AuthoringMarkerPanelExtender`
-
-### Livewire components
-
-- `EditRegionField`
-
-### Route files
-
-- `packages/frontend-authoring/routes/web.php`
-
-### Extension contracts
-
-- `AuthoringMarkerEligibility`
-- `EditableRegionApprovalWorkflow`
-- `EditableRegionEditorSurface`
-
-### Listeners
-
-- `ForgetAuthoringMarkerOnLogout`
-
-### Actions
-
-- `AuthorizeEditableRegionAction`
-- `BuildAuthoringBannerContextAction`
-- `BuildBeaconResponseAction`
-- `BuildEditableRegionManifestAction`
-- `ClearAffectedCachedUrlsAction`
-- `CollectAffectedCachedUrlsAction`
-- `InstallFrontendAuthoringPackageAction`
-- `UpdateEditableRegionAction`
-- `ValidateEditableRegionPayloadAction`
-
-### Data objects
-
-- `EditableRegionData`
-- `EditableRegionPayloadData`
-
-### Manifest action API
-
-- `install: Capell\FrontendAuthoring\Actions\InstallFrontendAuthoringPackageAction`
-
-### Manifest contributions
-
-- `asset: Capell\FrontendAuthoring\Manifest\FrontendAuthoringAssetsContribution`
-- `render-hook: Capell\FrontendAuthoring\Manifest\FrontendAuthoringRenderHookContribution`
-- `route: Capell\FrontendAuthoring\Manifest\FrontendAuthoringRoutesContribution`
-
-### Health checks
-
-- `Capell\FrontendAuthoring\Health\FrontendAuthoringHealthCheck`
-
-### Blade views
-
-- `packages/frontend-authoring/resources/views/authoring/bootstrap-script.blade.php`
-- `packages/frontend-authoring/resources/views/components/page-data.blade.php`
-- `packages/frontend-authoring/resources/views/editor/filament-shell-assets.blade.php`
-- `packages/frontend-authoring/resources/views/editor/region.blade.php`
-- `packages/frontend-authoring/resources/views/livewire/edit-region-field.blade.php`
-
-### Cache tags
-
-- `frontend-authoring`
-
-
-## Data Model
-
-- Required tables: `frontend_authoring_field_revisions`.
-- Migration files: `2026_09_25_000001_create_frontend_authoring_field_revisions_table.php`.
-- Migration impact: run host migrations through the package install flow before opening package surfaces.
-- Deletion/retention behaviour: Docs gap: migrations and manifest contributions do not prove a cascade, pruning command, or timed retention policy.
+- Frontend page with authoring enabled for admins (frontend).
+- Capell app frontend authoring working on the public homepage (frontend).
+- Capell app frontend authoring working on mobile (frontend).
+- Beacon network request with admin sidebar menu open (admin).
 
 ## Install Impact
 
@@ -141,15 +61,6 @@ Screenshot contract: `docs/screenshots.json`.
 - Cache tags: `frontend-authoring`.
 - Commands: none declared.
 
-## Common Pitfalls
-
-- Keep required Capell packages on compatible v4 releases: `capell-app/admin`, `capell-app/core`, `capell-app/frontend`, `capell-app/html-cache`.
-- Run migrations before opening package resources or public routes.
-- Review package configuration before production-like verification: `config/capell-frontend-authoring.php`.
-- Review middleware, throttling, signatures, and public-output safety in `routes/web.php` before exposing routes.
-- Keep public Blade and cached HTML free of authoring markers, model IDs, permissions, signed editor URLs, and lazy database queries.
-- Custom write integrations must preserve invalidation for `frontend-authoring` cache tags.
-
 ## Troubleshooting
 
 | Symptom | Likely cause | Check | Fix |
@@ -158,11 +69,6 @@ Screenshot contract: `docs/screenshots.json`.
 | Admin screen or command fails on missing table | Package migrations have not run | Check the tables listed in `Data Model` | Run host migrations and rerun the focused package test |
 | Route returns unexpected output | Route cache, middleware, or signed URL setup does not match the package route file | Check the route files listed in `Technical Shape` | Clear route cache and verify middleware before exposing public routes |
 | Public output leaks unexpected state | Render data, cache variation, or authoring boundary has regressed | Check public Blade, cache tags, and public-output safety tests | Move data loading out of Blade and rerun the package public-output tests |
-
-## Quick Start
-
-1. Install the package: `composer require capell-app/frontend-authoring`.
-2. Run `php artisan route:list` and verify the package routes are registered.
 
 ## Upgrading
 
@@ -178,11 +84,11 @@ Read [CHANGELOG.md](CHANGELOG.md) before upgrading.
 - [Admin guide](docs/admin-guide.md)
 - Configuration files: [`config/capell-frontend-authoring.php`](config/capell-frontend-authoring.php).
 - [Troubleshooting](#troubleshooting)
-- [Screenshot contract](docs/screenshots.json)
+- [Developer reference](docs/reference.md)
 - [Marketplace assets](docs/assets/marketplace/)
 - [Capell content language plan](../../docs/CONTENT_LANGUAGE_PLAN.md)
 - [Capell documentation design system](../../docs/DESIGN_SYSTEM.md)
 - [Capell and package ERD notes](../../docs/erd/capell-and-package-erds.md)
-- Related packages: [Html Cache](../html-cache/README.md).
+- Related packages: [HTML Cache](../html-cache/README.md).
 
 <!-- prettier-ignore-end -->

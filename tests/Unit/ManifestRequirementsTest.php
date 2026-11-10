@@ -91,13 +91,13 @@ describe('frontend authoring capell.json manifest', function (): void {
         throw_unless(is_array($publicSurface), RuntimeException::class, 'Expected frontend authoring public surface metadata array.');
 
         expect($publicSurface['routeNames'] ?? null)->toBe([
-            'capell-frontend.authoring.edit',
-            'capell-frontend.beacon',
+            'GET /authoring/regions/{payload} (capell-frontend.authoring.edit)',
+            'POST /beacon (capell-frontend.beacon)',
         ])
             ->and($publicSurface['auth'] ?? null)->toBe('mixed')
-            ->and($publicSurface['csrfExemptRoutes'] ?? null)->toBe(['capell-frontend.beacon'])
-            ->and($publicSurface['signedRoutes'] ?? null)->toBe(['capell-frontend.authoring.edit'])
-            ->and($publicSurface['throttledRoutes'] ?? null)->toBe(['capell-frontend.beacon']);
+            ->and($publicSurface['csrfExemptRoutes'] ?? null)->toBe(['POST /beacon (capell-frontend.beacon)'])
+            ->and($publicSurface['signedRoutes'] ?? null)->toBe(['GET /authoring/regions/{payload} (capell-frontend.authoring.edit)'])
+            ->and($publicSurface['throttledRoutes'] ?? null)->toBe(['POST /beacon (capell-frontend.beacon)']);
 
         $beaconRoute = Route::getRoutes()->getByName('capell-frontend.beacon');
         $editRoute = Route::getRoutes()->getByName('capell-frontend.authoring.edit');

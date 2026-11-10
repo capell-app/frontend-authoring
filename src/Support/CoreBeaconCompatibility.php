@@ -27,6 +27,7 @@ final class CoreBeaconCompatibility
             return false;
         }
 
+        // capell-security-scan: local-stream reads Core's page data file inside the installed Core package
         $contents = file_get_contents($pageDataPath);
 
         return is_string($contents)

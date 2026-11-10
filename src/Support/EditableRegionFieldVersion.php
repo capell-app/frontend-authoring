@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\FrontendAuthoring\Support;
 
+use Capell\Core\Support\TableName;
 use Capell\FrontendAuthoring\Enums\EditableRegionField;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder;
@@ -32,7 +33,7 @@ final class EditableRegionFieldVersion
             return;
         }
 
-        $inserted = DB::table(self::TABLE)->insertOrIgnore([
+        $inserted = DB::table(TableName::resolve(self::TABLE))->insertOrIgnore([
             ...$identity,
             'revision' => 1,
         ]);
@@ -91,7 +92,7 @@ final class EditableRegionFieldVersion
     /** @param array{record_type: class-string<Model>, record_id: int, field: string} $identity */
     private function revisionQuery(array $identity): Builder
     {
-        return DB::table(self::TABLE)
+        return DB::table(TableName::resolve(self::TABLE))
             ->where('record_type', $identity['record_type'])
             ->where('record_id', $identity['record_id'])
             ->where('field', $identity['field']);
