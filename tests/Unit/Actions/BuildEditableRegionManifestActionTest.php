@@ -23,6 +23,7 @@ use Spatie\Permission\PermissionRegistrar;
 
 beforeEach(function (): void {
     Config::set('capell-frontend-authoring.selectors.page_title', '[data-edit-title]');
+    Config::set('capell-frontend-authoring.selectors.meta_description', '[data-edit-meta]');
     Config::set('capell-frontend-authoring.selectors.page_content', '[data-edit-content]');
 });
 
@@ -96,7 +97,7 @@ it('builds signed editable regions for a translated page url', function (): void
         ])
         ->and($descriptionRegion)->toMatchArray([
             'type' => 'textarea',
-            'selector' => '[data-edit-title]',
+            'selector' => '[data-edit-meta]',
             'surface' => 'field',
         ])
         ->and($contentRegion)->toMatchArray([

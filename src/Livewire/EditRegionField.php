@@ -72,7 +72,7 @@ class EditRegionField extends LivewireComponent implements HasForms
 
     public function render(): View
     {
-        return view('capell::livewire.edit-region-field');
+        return view('capell::editor.livewire.edit-region-field');
     }
 
     private function mountRegion(): void
@@ -137,15 +137,24 @@ class EditRegionField extends LivewireComponent implements HasForms
         if ($type === EditableRegionInputType::Text) {
             return TextInput::make('value')
                 ->label($this->label)
-                ->required()
+                ->required($this->fieldIsRequired())
                 ->maxLength(65535);
         }
 
         return Textarea::make('value')
             ->label($this->label)
-            ->required()
+            ->required($this->fieldIsRequired())
             ->rows($type->textareaRows())
             ->maxLength(65535);
+    }
+
+    /**
+     * Only metadata fields such as the meta description are optional; the title, page content and
+     * any contributed region's own attributes stay required.
+     */
+    private function fieldIsRequired(): bool
+    {
+        return ! str_starts_with(resolve(EditableRegionSigner::class)->decode($this->payload)->field, 'meta.');
     }
 
     private function currentValue(EditableRegionPayloadData $region, Model $record): string

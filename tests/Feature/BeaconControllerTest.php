@@ -241,13 +241,13 @@ it('keeps the admin beacon inside a bounded query budget and renders its script 
     $banner = BuildAuthoringBannerContextAction::run($pageUrl);
     $regions = BuildEditableRegionManifestAction::run($pageUrl, $user);
 
-    view('capell::authoring.bootstrap-script', [
+    view('capell::editor.bootstrap-script', [
         'banner' => $banner,
         'regions' => $regions,
     ])->render();
 
     $startedAt = hrtime(true);
-    $script = view('capell::authoring.bootstrap-script', [
+    $script = view('capell::editor.bootstrap-script', [
         'banner' => $banner,
         'regions' => $regions,
     ])->render();

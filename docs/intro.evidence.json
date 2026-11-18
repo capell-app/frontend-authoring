@@ -1,0 +1,89 @@
+[
+    {
+        "claim": "Fix a typo in a page's title or text on the live page without finding the page in the admin first",
+        "evidence": [
+            "src/Support/EditableRegionRegistry.php",
+            "src/Http/Controllers/EditRegionController.php",
+            "resources/views/editor/bootstrap-script.blade.php"
+        ]
+    },
+    {
+        "claim": "Signed-in staff see a small panel with the page name and an Edit page button",
+        "evidence": [
+            "resources/views/editor/bootstrap-script.blade.php",
+            "resources/lang/en/authoring.php",
+            "src/Support/RenderHooks/RegisterBeaconHook.php"
+        ]
+    },
+    {
+        "claim": "Switching it on shows edit buttons beside the page title and main text",
+        "evidence": [
+            "resources/views/editor/bootstrap-script.blade.php",
+            "src/Support/EditableRegionRegistry.php"
+        ]
+    },
+    {
+        "claim": "You change the words in a pop-up editor and save",
+        "evidence": [
+            "resources/views/editor/bootstrap-script.blade.php",
+            "src/Livewire/EditRegionField.php",
+            "resources/views/editor/livewire/edit-region-field.blade.php"
+        ]
+    },
+    {
+        "claim": "Saving refreshes the public page",
+        "evidence": [
+            "src/Actions/UpdateEditableRegionAction.php",
+            "src/Actions/ClearAffectedCachedUrlsAction.php",
+            "config/capell-frontend-authoring.php",
+            "resources/lang/en/authoring.php"
+        ]
+    },
+    {
+        "claim": "You can edit a field if you could edit that page in the admin",
+        "evidence": ["src/Actions/AuthorizeEditableRegionAction.php"]
+    },
+    {
+        "claim": "Pages written as plain content offer the main text; pages built from blocks offer only the title and page description",
+        "evidence": ["src/Support/EditableRegionRegistry.php"]
+    },
+    {
+        "claim": "A save is refused with a conflict message if someone else changed the field after you opened it",
+        "evidence": [
+            "src/Actions/UpdateEditableRegionAction.php",
+            "src/Support/EditableRegionFieldVersion.php",
+            "src/Exceptions/EditableRegionConflictException.php",
+            "resources/lang/en/authoring.php"
+        ]
+    },
+    {
+        "claim": "The panel appears once a signed-in member of staff has opened the admin in the same browser session",
+        "evidence": [
+            "src/Support/AuthoringMarker.php",
+            "src/Http/Middleware/QueueAuthoringMarker.php",
+            "src/Filament/Extenders/AuthoringMarkerPanelExtender.php",
+            "resources/dist/frontend-authoring-beacon.js"
+        ]
+    },
+    {
+        "claim": "The admin and the public site must share one domain",
+        "evidence": [
+            "src/Support/AuthoringMarker.php",
+            "resources/dist/frontend-authoring-beacon.js"
+        ]
+    },
+    {
+        "claim": "Visitors see none of it and nothing is added to the HTML they or the cache receive",
+        "evidence": [
+            "src/Http/Middleware/InjectAuthorisedBeacon.php",
+            "src/Support/RenderHooks/RegisterBeaconHook.php"
+        ]
+    },
+    {
+        "claim": "The page details show when the page was last updated and by whom, and whether the public copy is cached",
+        "evidence": [
+            "src/Actions/BuildAuthoringBannerContextAction.php",
+            "resources/views/editor/bootstrap-script.blade.php"
+        ]
+    }
+]

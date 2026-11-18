@@ -25,12 +25,16 @@ class ClearAffectedCachedUrlsAction
     {
         $cleared = 0;
 
+        // One query for every URL's cached row instead of one per URL.
+        $cachedUrls = CachedModelUrl::query()
+            ->where('cacheable_type', $model->getMorphClass())
+            ->where('cacheable_id', $model->getKey())
+            ->whereIn('url_hash', array_map(CachedModelUrl::hashUrl(...), $urls))
+            ->get()
+            ->keyBy('url_hash');
+
         foreach ($urls as $url) {
-            $cachedUrl = CachedModelUrl::query()
-                ->where('cacheable_type', $model->getMorphClass())
-                ->where('cacheable_id', $model->getKey())
-                ->where('url_hash', CachedModelUrl::hashUrl($url))
-                ->first();
+            $cachedUrl = $cachedUrls->get(CachedModelUrl::hashUrl($url));
 
             if (ClearCachedUrlAction::run(
                 url: $cachedUrl ?? $url,

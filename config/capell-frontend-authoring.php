@@ -13,8 +13,8 @@ return [
 
     'selectors' => [
         'page_title' => '#main h1:first-of-type',
+        'meta_description' => '#main h1:first-of-type',
         'page_content' => '#main .content-component:first-of-type',
     ],
 
-    'html_policy' => 'trusted_admin_raw',
 ];

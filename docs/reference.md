@@ -6,10 +6,10 @@ Developer reference for `capell-app/frontend-authoring`. Start with the [README]
 
 ## Package Details
 
-Frontend Authoring is an **Available**, **Schema-owning** Capell package in the **Capell Essentials** product group. It ships as `capell-app/frontend-authoring` and extends these surfaces: frontend, console.
+Frontend Authoring is an **Available** Capell package in the **Capell Essentials** product group. It ships as `capell-app/frontend-authoring` and extends these surfaces: frontend, console.
 
 - Status: Available
-- Tier: premium
+- Tier: free
 - Bundle: foundation
 - Composer package: `capell-app/frontend-authoring`
 - Namespace: `Capell\FrontendAuthoring`
@@ -87,11 +87,11 @@ Frontend Authoring is an **Available**, **Schema-owning** Capell package in the 
 
 ### Blade views
 
-- `packages/frontend-authoring/resources/views/authoring/bootstrap-script.blade.php`
 - `packages/frontend-authoring/resources/views/components/page-data.blade.php`
+- `packages/frontend-authoring/resources/views/editor/bootstrap-script.blade.php`
 - `packages/frontend-authoring/resources/views/editor/filament-shell-assets.blade.php`
+- `packages/frontend-authoring/resources/views/editor/livewire/edit-region-field.blade.php`
 - `packages/frontend-authoring/resources/views/editor/region.blade.php`
-- `packages/frontend-authoring/resources/views/livewire/edit-region-field.blade.php`
 
 ### Cache tags
 

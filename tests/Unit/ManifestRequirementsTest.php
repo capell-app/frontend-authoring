@@ -116,7 +116,7 @@ describe('frontend authoring capell.json manifest', function (): void {
         $manifest = $authoringManifest();
 
         expect(data_get($manifest, 'performance.cacheSafety.cacheable'))->toBeTrue()
-            ->and(data_get($manifest, 'capabilities'))->toContain('beacon-session-free')
+            ->and(data_get($manifest, 'capabilities'))->toBe(['authoring-surface', 'beacon'])
             ->and(data_get($manifest, 'capabilities'))->not->toContain('cache-blocking')
             ->and(data_get($manifest, 'performance.cacheSafety.invalidationSources'))->toContain([
                 'model' => 'Capell\\Core\\Models\\Page',

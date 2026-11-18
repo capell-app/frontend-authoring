@@ -2,6 +2,14 @@
 
 <!-- prettier-ignore-start -->
 
+Fix a typo in a page's title or text where you spot it on the live page, without finding the page in the admin first. Signed-in staff see a small panel with the page name and an Edit page button. Switch it on and edit buttons appear beside the page title and main text. Click one, change the words in a pop-up editor, save, and the public page is refreshed.
+
+You can edit a field if you could edit that page in the admin. Pages written as plain content offer the main text. Pages built from blocks offer only the title and page description. If someone else changed a field after you opened it, your save is refused with a message about the conflict.
+
+For the panel to appear, open the admin first, signed in, in the same browser and on the same domain as the public site. Visitors see none of it, and nothing for it is added to the HTML they or your cache receive.
+
+Click the page name on the panel to see when the page was last updated and by whom, and whether the public copy is cached.
+
 ## What it does
 
 Frontend Authoring lets authorised administrators edit selected fields while viewing the public site. Anonymous HTML and the shared cache contain no authoring script. For an authorised administrator, response middleware adds the beacon script after shared-cache rendering and marks the response private and non-cacheable. After the page loads, the browser calls an authenticated beacon and only that response can add the authoring dock, editable-region metadata, and signed editor links.
@@ -36,7 +44,7 @@ Approval submission failures are surfaced rather than silently publishing live. 
 
 ## Content safety boundary
 
-Page content HTML is stored exactly as the trusted administrator submits it. Frontend Authoring does not sanitise that field. Grant edit permission only to users trusted to author raw HTML. Output safety for content, titles, and metadata remains the responsibility of the normal public rendering and theme layer; this editor does not add a second sanitisation boundary.
+Page content HTML is sanitised with the same policy the public renderer applies before it is stored, so scripts, frames and event handlers are removed even when the editor holds the edit permission without being a super-admin. Block-structured pages are not offered for inline content editing; use the page editor for those.
 
 Anonymous visitors and authenticated non-admin users receive an empty beacon response with no authoring script, selectors, model IDs, fields, permission names, or signed URLs. Guests also receive no session cookie from the beacon. The beacon is CSRF-exempt so it can compose with cached public HTML, but it accepts only same-origin requests and posted URLs and is throttled to 60 requests per minute. The editor route remains authenticated and signed.
 

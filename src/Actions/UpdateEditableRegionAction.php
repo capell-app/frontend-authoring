@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Capell\FrontendAuthoring\Actions;
 
+use Capell\Core\Actions\PageSavedAction;
+use Capell\Core\Models\Page;
+use Capell\Core\Models\Translation;
+use Capell\Frontend\Actions\RenderHtmlContentAction;
 use Capell\FrontendAuthoring\Contracts\EditableRegionApprovalWorkflow;
 use Capell\FrontendAuthoring\Data\EditableRegionPayloadData;
 use Capell\FrontendAuthoring\Enums\EditableRegionField;
@@ -14,6 +18,7 @@ use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use LogicException;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 use RuntimeException;
@@ -55,7 +60,6 @@ class UpdateEditableRegionAction
 
             if ($this->shouldRequireApproval($record)) {
                 $approvalOutcome = $this->saveForApproval($record, $payload, $value, $user, $urls);
-                $fieldVersion->advance($record, $payload->field);
 
                 return [
                     'record' => $record,
@@ -65,6 +69,7 @@ class UpdateEditableRegionAction
 
             $this->applyValue($record, $payload, $this->valueForStorage($payload, $value));
             $record->save();
+            $this->recordPageRevision($record);
             $fieldVersion->advance($record, $payload->field);
 
             return [
@@ -109,24 +114,53 @@ class UpdateEditableRegionAction
         throw_unless($workflow instanceof EditableRegionApprovalWorkflow, RuntimeException::class, 'Editable region approval workflow binding is invalid.');
         abort_unless($workflow->supports($record), 409);
 
-        $previewUrl = $workflow->saveForApproval(
-            $record,
-            $actor,
-            $payload->currentUrl,
-            function (Model $editableRecord) use ($payload, $value): void {
-                $this->applyValue(
-                    $editableRecord,
-                    $payload,
-                    $this->valueForStorage($payload, $value),
-                );
-            },
-        );
+        try {
+            $previewUrl = $workflow->saveForApproval(
+                $record,
+                $actor,
+                $payload->currentUrl,
+                function (Model $editableRecord) use ($payload, $value): void {
+                    $this->applyValue(
+                        $editableRecord,
+                        $payload,
+                        $this->valueForStorage($payload, $value),
+                    );
+                },
+            );
+        } catch (LogicException $logicException) {
+            // The live revision no longer moves when a draft is created, so a second editor holding
+            // the old token reaches the workflow's "already drafted by another workspace" guard.
+            // Report it as the same edit conflict they would have seen before.
+            if (str_contains($logicException->getMessage(), 'already shadowed by workspace')) {
+                throw new EditableRegionConflictException;
+            }
+
+            throw $logicException;
+        }
 
         return [
             'urls' => $urls,
             'status' => EditableRegionSaveStatus::PendingApproval->value,
             'redirect_url' => $previewUrl,
         ];
+    }
+
+    /**
+     * A translation saved directly bypasses the admin save path, so announce the
+     * owning page's save through Core's page-saved route. That is what records
+     * the revision (actor, edit source) and refreshes the listeners keyed on it.
+     */
+    private function recordPageRevision(Model $record): void
+    {
+        if (! $record instanceof Translation) {
+            return;
+        }
+
+        $page = $record->translatable;
+
+        if ($page instanceof Page) {
+            PageSavedAction::run($page, ['_inline_edit' => true]);
+        }
     }
 
     private function shouldRequireApproval(Model $record): bool
@@ -151,7 +185,9 @@ class UpdateEditableRegionAction
 
         if ($field->isMetaAttribute()) {
             $meta = (array) $record->getAttribute('meta');
-            Arr::set($meta, substr($payload->field, 5), $value);
+            // A whitespace-only metadata value is an empty one: store null so the page falls back
+            // to its default instead of emitting a blank tag.
+            Arr::set($meta, substr($payload->field, 5), trim($value) === '' ? null : $value);
             $record->setAttribute('meta', $meta);
 
             return;
@@ -166,9 +202,25 @@ class UpdateEditableRegionAction
             return $value;
         }
 
-        // Frontend Authoring is an admin-only signed editor surface. Keep content
-        // HTML exactly as submitted; public output policy stays with Capell's
-        // normal rendering/theme layer.
-        return $value;
+        // Anyone with the edit permission can reach this surface, not only a super-admin, so the
+        // markup is sanitised before it is stored. Use the policy the public renderer applies, so
+        // what is saved is what would render and legitimate content (classes, relative links and
+        // images, figures) survives. {{ token }} placeholders are shielded so the sanitiser does
+        // not percent-encode them before render-time interpolation. The placeholder is
+        // root-relative so one at the start of a link (href="{{ site.url }}/x") stays a URL
+        // the sanitiser keeps; the slash belongs to the placeholder and is restored away.
+        $tokens = [];
+        $shielded = preg_replace_callback(
+            '/\{\{\s*[A-Za-z]\w*(?:\.[A-Za-z]\w*)*\s*\}\}/',
+            function (array $match) use (&$tokens): string {
+                $placeholder = '/capelltoken' . count($tokens) . 'end';
+                $tokens[$placeholder] = $match[0];
+
+                return $placeholder;
+            },
+            $value,
+        ) ?? $value;
+
+        return strtr((string) RenderHtmlContentAction::run($shielded), $tokens);
     }
 }

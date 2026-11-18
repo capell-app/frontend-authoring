@@ -32,7 +32,7 @@ Approval submission failures are surfaced rather than silently publishing live. 
 
 ## Content safety boundary
 
-Page content HTML is stored exactly as the trusted administrator submits it. Frontend Authoring does not sanitise that field. Grant edit permission only to users trusted to author raw HTML. Output safety for content, titles, and metadata remains the responsibility of the normal public rendering and theme layer; this editor does not add a second sanitisation boundary.
+Page content HTML is sanitised with the same policy the public renderer applies before it is stored, so scripts, frames and event handlers are removed even when the editor holds the edit permission without being a super-admin. Block-structured pages are not offered for inline content editing; use the page editor for those.
 
 Anonymous visitors and authenticated non-admin users receive an empty beacon response with no authoring script, selectors, model IDs, fields, permission names, or signed URLs. Guests also receive no session cookie from the beacon. The beacon is CSRF-exempt so it can compose with cached public HTML, but it accepts only same-origin requests and posted URLs and is throttled to 60 requests per minute. The editor route remains authenticated and signed.
 

@@ -4,11 +4,11 @@
     "scenarios": {
         "default": {
             "source": {
-                "ref": "c92ce184be4d91c372f35ca125ea25f6c1308599",
-                "commit": "c92ce184be4d91c372f35ca125ea25f6c1308599",
+                "ref": "origin/main",
+                "commit": "a6931e60ff901ee9a0ff072979ce1cdaf7771066",
                 "providers": {
                     "Providers/AdminServiceProvider.php": "fdef3f46a10b135dbab0011ffd96dd9230ba4d9431a0d3b9b684299585428290",
-                    "Providers/FrontendAuthoringServiceProvider.php": "0e66b80a48115f7a3d8614b07b46dc6f7f893da860d0b9f34ebc5a10994c5ac2",
+                    "Providers/FrontendAuthoringServiceProvider.php": "4bff9e03e32a96772b78f12f63e06da228a675b4b63d33903d0a8fc13fb3b62d",
                     "Providers/FrontendServiceProvider.php": "6934a7722d96bb851d2a173b4d8f7b1a4abd0173c3c1a9ae9366860c3af3a17e",
                     "Providers/MigrationMetadataServiceProvider.php": "e8fd0969332cfaa786ff9a2b085b4385af092e60dba68863317095a35f3704e5"
                 },
@@ -31,7 +31,7 @@
                     "Capell\\FrontendAuthoring\\Support\\EditableRegionRegistry": {
                         "concrete": [
                             "<package>/src/Providers/FrontendAuthoringServiceProvider.php",
-                            "Capell\\FrontendAuthoring\\Providers\\FrontendAuthoringServiceProvider():Capell\\FrontendAuthoring\\Support\\EditableRegionRegistry bound=Capell\\FrontendAuthoring\\Providers\\FrontendAuthoringServiceProvider source=1e60058fe672df3b48eb0ce9cd30ab50",
+                            "Capell\\FrontendAuthoring\\Providers\\FrontendAuthoringServiceProvider():Capell\\FrontendAuthoring\\Support\\EditableRegionRegistry bound=Capell\\FrontendAuthoring\\Providers\\FrontendAuthoringServiceProvider source=63e6cd2ec9209e3964fd63ed63e2e379",
                             []
                         ],
                         "shared": true
@@ -56,7 +56,7 @@
                 "config-defaults": {
                     "capell-frontend-authoring.php": {
                         "enabled": true,
-                        "html_policy": "trusted_admin_raw",
+                        "selectors.meta_description": "#main h1:first-of-type",
                         "selectors.page_content": "#main .content-component:first-of-type",
                         "selectors.page_title": "#main h1:first-of-type",
                         "workflow.require_approval": false,
@@ -66,8 +66,8 @@
                 "config-keys": [
                     "capell-frontend-authoring",
                     "capell-frontend-authoring.enabled",
-                    "capell-frontend-authoring.html_policy",
                     "capell-frontend-authoring.selectors",
+                    "capell-frontend-authoring.selectors.meta_description",
                     "capell-frontend-authoring.selectors.page_content",
                     "capell-frontend-authoring.selectors.page_title",
                     "capell-frontend-authoring.workflow",
@@ -389,7 +389,7 @@
                     ]
                 },
                 "views": {
-                    "capell": ["<package>/src/Providers/../../resources/views"]
+                    "capell": ["<package>/resources/views"]
                 }
             },
             "uninstalledSurfaces": {
@@ -408,7 +408,7 @@
                     "Capell\\FrontendAuthoring\\Support\\EditableRegionRegistry": {
                         "concrete": [
                             "<package>/src/Providers/FrontendAuthoringServiceProvider.php",
-                            "Capell\\FrontendAuthoring\\Providers\\FrontendAuthoringServiceProvider():Capell\\FrontendAuthoring\\Support\\EditableRegionRegistry bound=Capell\\FrontendAuthoring\\Providers\\FrontendAuthoringServiceProvider source=1e60058fe672df3b48eb0ce9cd30ab50",
+                            "Capell\\FrontendAuthoring\\Providers\\FrontendAuthoringServiceProvider():Capell\\FrontendAuthoring\\Support\\EditableRegionRegistry bound=Capell\\FrontendAuthoring\\Providers\\FrontendAuthoringServiceProvider source=63e6cd2ec9209e3964fd63ed63e2e379",
                             []
                         ],
                         "shared": true
@@ -433,7 +433,7 @@
                 "config-defaults": {
                     "capell-frontend-authoring.php": {
                         "enabled": true,
-                        "html_policy": "trusted_admin_raw",
+                        "selectors.meta_description": "#main h1:first-of-type",
                         "selectors.page_content": "#main .content-component:first-of-type",
                         "selectors.page_title": "#main h1:first-of-type",
                         "workflow.require_approval": false,
@@ -443,8 +443,8 @@
                 "config-keys": [
                     "capell-frontend-authoring",
                     "capell-frontend-authoring.enabled",
-                    "capell-frontend-authoring.html_policy",
                     "capell-frontend-authoring.selectors",
+                    "capell-frontend-authoring.selectors.meta_description",
                     "capell-frontend-authoring.selectors.page_content",
                     "capell-frontend-authoring.selectors.page_title",
                     "capell-frontend-authoring.workflow",

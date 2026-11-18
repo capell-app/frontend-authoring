@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /**
  * This test verifies fixture creation rather than browser interactions. It renders the *real* production
- * `capell::authoring.bootstrap-script` view (the exact code path the beacon
+ * `capell::editor.bootstrap-script` view (the exact code path the beacon
  * ships to an authenticated admin) against hand-built banner/region fixtures
  * and writes the result as standalone static HTML documents.
  *
@@ -43,7 +43,7 @@ function dockFixtureOutputDirectory(): string
  */
 function renderDockFixture(string $name, array $banner, array $regions, string $bodyExtra = ''): void
 {
-    $script = view('capell::authoring.bootstrap-script', [
+    $script = view('capell::editor.bootstrap-script', [
         'banner' => $banner,
         'regions' => $regions,
     ])->render();

@@ -12,6 +12,7 @@ use Capell\Core\Models\Site;
 use Capell\Core\Models\SiteDomain;
 use Capell\Core\Models\Translation;
 use Capell\Core\Support\Packages\InstalledRuntimeLifecycle;
+use Capell\Core\Support\Packages\PackageSurfaceRegistrar;
 use Capell\Core\Support\Permissions\PermissionTeamContext;
 use Capell\Frontend\Contracts\AdminAccessCheckerInterface;
 use Capell\FrontendAuthoring\Actions\BuildEditableRegionManifestAction;
@@ -28,6 +29,7 @@ use Filament\Panel;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
@@ -47,7 +49,11 @@ beforeEach(function (): void {
         '--realpath' => true,
     ])->run();
     CapellCore::forcePackageInstalled(CapellAdminServiceProvider::$packageName);
-    app()->register(CapellAdminServiceProvider::class);
+    // The application has booted by now. Register the admin package the way the installer does, which is the one
+    // late registration its provider allows (never under Octane or while a Livewire update may be served).
+    resolve(PackageSurfaceRegistrar::class)->duringPackageInstallation(
+        fn (): ServiceProvider => app()->register(CapellAdminServiceProvider::class),
+    );
     CapellCore::forcePackageInstalled(BlockLibraryServiceProvider::$packageName);
     app()->register(BlockLibraryServiceProvider::class);
     CapellCore::forcePackageInstalled(LayoutBuilderServiceProvider::$packageName);

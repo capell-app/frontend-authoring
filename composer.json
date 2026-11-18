@@ -1,6 +1,6 @@
 {
     "name": "capell-app/frontend-authoring",
-    "description": "In-page (frontend) editing for Capell: an admin-only beacon adds inline edit controls to live pages without leaking any editor markup or signed URLs into public or cached output.",
+    "description": "Edit a Capell page title and main text from the live page, through an editing panel shown only to signed-in staff.",
     "type": "library",
     "license": "proprietary",
     "require": {

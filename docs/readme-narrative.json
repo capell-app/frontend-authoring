@@ -1,21 +1,4 @@
 {
-    "whatThisPluginAdds": {
-        "text": "Frontend Authoring adds in-page editing through an admin-only beacon that returns editable regions and signed editor URLs after an ordinary public page has loaded.",
-        "evidence": [
-            "capell.json",
-            "routes/web.php",
-            "src/Actions/BuildBeaconResponseAction.php",
-            "src/Providers/FrontendAuthoringServiceProvider.php"
-        ]
-    },
-    "surfaceOutcome": {
-        "text": "Authorised admins see post-load edit controls on the live page, while anonymous and non-admin visitors receive no authoring payload, markers, model identifiers, or editor URLs.",
-        "evidence": [
-            "docs/screenshots.json",
-            "src/Http/Controllers/BeaconController.php",
-            "tests/Feature/BeaconControllerTest.php"
-        ]
-    },
     "whyItMatters": {
         "developers": {
             "text": "Editable-region registries, authorisation and validation Actions, signed URLs, and targeted cache invalidation keep editing behaviour outside public rendering and cached HTML.",
@@ -24,15 +7,6 @@
                 "src/Actions/AuthorizeEditableRegionAction.php",
                 "src/Actions/ValidateEditableRegionPayloadAction.php",
                 "tests/Feature/EditableRegionEditingTest.php"
-            ]
-        },
-        "teams": {
-            "text": "Editors can make contextual page changes without searching through the admin, using either direct updates or the configured approval workflow.",
-            "evidence": [
-                "docs/overview.admin.md",
-                "config/capell-frontend-authoring.php",
-                "src/Actions/UpdateEditableRegionAction.php",
-                "tests/Feature/EditRegionFieldTest.php"
             ]
         }
     }

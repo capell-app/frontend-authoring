@@ -2,27 +2,27 @@
 
 <!-- prettier-ignore-start -->
 
-## What It Does
+Fix a typo in a page's title or text where you spot it on the live page, without finding the page in the admin first. Signed-in staff see a small panel with the page name and an Edit page button. Switch it on and edit buttons appear beside the page title and main text. Click one, change the words in a pop-up editor, save, and the public page is refreshed.
 
-Frontend Authoring adds in-page editing through an admin-only beacon that returns editable regions and signed editor URLs after an ordinary public page has loaded.
+You can edit a field if you could edit that page in the admin. Pages written as plain content offer the main text. Pages built from blocks offer only the title and page description. If someone else changed a field after you opened it, your save is refused with a message about the conflict.
+
+For the panel to appear, open the admin first, signed in, in the same browser and on the same domain as the public site. Visitors see none of it, and nothing for it is added to the HTML they or your cache receive.
+
+Click the page name on the panel to see when the page was last updated and by whom, and whether the public copy is cached.
 
 - **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/extensions/frontend-authoring).
 - **Licence:** Check the licence terms on the [Capell Marketplace listing](https://capell.app/extensions/frontend-authoring).
 - **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.66`, `capell-app/core ^1.0.75`, `capell-app/frontend ^1.0.72`, `capell-app/html-cache ^1.0`, `filament/filament ^5.7.6`, `spatie/laravel-package-tools ^1.14`.
 - **Install:** `composer require capell-app/frontend-authoring`.
 
-Authorised admins see post-load edit controls on the live page, while anonymous and non-admin visitors receive no authoring payload, markers, model identifiers, or editor URLs.
-
-## Who It Is For
-
-**For developers:** Editable-region registries, authorisation and validation Actions, signed URLs, and targeted cache invalidation keep editing behaviour outside public rendering and cached HTML.
-
-**For teams:** Editors can make contextual page changes without searching through the admin, using either direct updates or the configured approval workflow.
-
 ## Quick Start
 
 1. Install the package: `composer require capell-app/frontend-authoring`.
 2. Run `php artisan route:list` and verify the package routes are registered.
+
+## For Developers
+
+Editable-region registries, authorisation and validation Actions, signed URLs, and targeted cache invalidation keep editing behaviour outside public rendering and cached HTML.
 
 ## Configure
 

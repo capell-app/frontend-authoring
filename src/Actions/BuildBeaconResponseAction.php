@@ -74,7 +74,7 @@ final class BuildBeaconResponseAction
 
             if ($pageUrl instanceof PageUrl) {
                 $data['scripts'] = [
-                    view('capell::authoring.bootstrap-script', [
+                    view('capell::editor.bootstrap-script', [
                         'banner' => BuildAuthoringBannerContextAction::run($pageUrl),
                         'regions' => BuildEditableRegionManifestAction::run($pageUrl, $user),
                     ])->render(),

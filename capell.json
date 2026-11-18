@@ -6,10 +6,10 @@
     "kind": "package",
     "capellApiVersion": "^1.0",
     "version": "1.0.0",
-    "description": "In-page (frontend) editing for Capell: an admin-only beacon adds inline edit controls to live pages without leaking any editor markup or signed URLs into public or cached output.",
+    "description": "Lets signed-in staff fix a page title or text on the live page itself, through an editing panel that visitors never see.",
     "product": {
         "group": "Capell Essentials",
-        "tier": "premium",
+        "tier": "free",
         "bundle": "foundation"
     },
     "namespace": "Capell\\FrontendAuthoring",
@@ -77,7 +77,7 @@
     },
     "settings": [],
     "permissions": ["frontend-authoring.edit"],
-    "capabilities": ["authoring-surface", "beacon", "beacon-session-free"],
+    "capabilities": ["authoring-surface", "beacon"],
     "security": {
         "riskTier": "critical",
         "publicSurface": {
@@ -143,39 +143,44 @@
         }
     ],
     "commercial": {
-        "proposedLicense": "paid",
+        "proposedLicense": "free",
         "requestedCertification": "first-party",
-        "supportPolicy": "priority",
-        "privateDocsRequested": true
+        "supportPolicy": "capell-first-party",
+        "privateDocsRequested": false
     },
     "marketplace": {
-        "summary": "Edit page titles, descriptions and content straight from the live site: admins get inline edit controls after the page loads, while visitors and caches only ever see ordinary HTML.",
-        "problem": "Editors looking at a live page must find the corresponding fields in admin before making changes.",
-        "outcome": "Authorised administrators have editing controls on the page they are reviewing.",
+        "summary": "Signed-in staff edit a page's title and main text from the live page in a pop-up editor, and saving refreshes the public copy.",
+        "description": "Edit from the page you are looking at. Signed-in staff get an editing panel with an Edit page button, a pop-up editor for the title and main text, and page details showing when the page was last updated and whether the public copy is cached. Visitors see none of it.",
+        "problem": "I spot a typo on the live page and have to find that page in the admin before I can fix it.",
+        "outcome": "Editors fix titles and text on the live page and save in place.",
         "faq": [
             {
-                "question": "Who sees in-page editing controls?",
-                "answer": "Authorised administrators receive edit controls after the public page loads."
+                "question": "Can visitors see the edit buttons?",
+                "answer": "No. Only signed-in staff see them. Visitors see none of it, and nothing for it is added to the HTML they or your cache receive."
             },
             {
-                "question": "What do anonymous visitors receive?",
-                "answer": "They receive no authoring payload, markers, model identifiers or editor URLs."
+                "question": "Which parts of a page can I edit from the live site?",
+                "answer": "The page title and page description, plus the main text on pages written as plain content. Pages built from blocks offer only the title and description. You only get edit buttons on pages you could edit in the admin."
             },
             {
-                "question": "How are editable regions exposed?",
-                "answer": "An admin-only beacon returns editable regions and signed editor URLs after page load."
+                "question": "Why does the editing panel not show up for me?",
+                "answer": "Open the admin first, signed in, in the same browser and on the same domain as the public site. The panel then appears on the live page."
+            },
+            {
+                "question": "What if a colleague changes the same field while I'm editing?",
+                "answer": "If someone else changed a field after you opened it, your save is refused with a message about the conflict, so you don't overwrite their work."
             }
         ],
         "screenshots": [
             {
                 "path": "docs/assets/marketplace/extension-card.jpg",
-                "alt": "Frontend Authoring extension preview image",
-                "caption": "Frontend Authoring extension preview"
+                "alt": "Marketplace card titled Frontend Authoring with a live page showing Edit buttons beside an admin settings page",
+                "caption": "The card that represents Frontend Authoring on its Marketplace listing."
             },
             {
                 "path": "docs/screenshots/capell-app-frontend-authoring-mobile.png",
-                "alt": "Inline authoring overlay working on a mobile viewport",
-                "caption": "Authoring controls stay usable on mobile"
+                "alt": "Phone-sized page with Edit buttons by the headline, a pop-up offering Page title and Page description, and an Edit page bar",
+                "caption": "Staff can pick a field to edit straight from the live page on a phone."
             }
         ],
         "categories": ["console", "foundation", "frontend"]

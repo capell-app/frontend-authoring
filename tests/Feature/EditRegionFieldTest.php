@@ -74,7 +74,7 @@ it('loads current editable values and saves text updates from the livewire edito
     expect($translation->fresh()?->title)->toBe('Updated title');
 });
 
-it('refuses structured content in the signed region editor without changing it', function (): void {
+it('does not offer structured content for inline editing and rejects a forged content region', function (): void {
     config(['app.debug' => false]);
     bindEditRegionFieldAdminAccess(true);
     allowEditRegionFieldFrontendAuthoringEdits();
@@ -83,25 +83,46 @@ it('refuses structured content in the signed region editor without changing it',
     $translation = createEditRegionFieldTranslation();
     $page = $translation->translatable;
     assert($page instanceof Page);
+    $textRegion = resolve(EditableRegionSigner::class)->decode(editableRegionFieldPayload($translation, 'content', type: 'html'));
+
     $page->forceFill(['content_structure_override' => 'blocks'])->save();
-    PageUrl::query()->where('pageable_id', $page->getKey())->where('pageable_type', $page->getMorphClass())->update(['url' => '/']);
     $content = [['type' => 'content', 'data' => ['content' => '<p>Home page content</p>']]];
     $translation->forceFill(['content' => $content])->save();
 
-    $signer = resolve(EditableRegionSigner::class);
-    $region = $signer->decode(editableRegionFieldPayload($translation, 'content', type: 'html'));
-    expect($translation->fresh()?->content)->toBe($content)
-        ->and($region->regionKey)->toBe('page.content')
-        ->and($region->model)->toBe(Translation::class);
+    $page->setRelation('translation', $translation->fresh());
+    $pageUrl = PageUrl::query()->where('pageable_id', $page->getKey())->where('pageable_type', $page->getMorphClass())->firstOrFail();
+    $pageUrl->setRelation('pageable', $page);
 
-    $url = $signer->signedEditUrl($region);
-    get($url)->assertUnprocessable()
-        ->assertSee('This value cannot be edited as text. Use the page editor to edit structured content.');
-    getJson($url)
-        ->assertUnprocessable()
-        ->assertJsonPath('message', 'This value cannot be edited as text. Use the page editor to edit structured content.');
+    $fields = array_map(
+        fn (EditableRegionPayloadData $region): string => $region->field,
+        resolve(EditableRegionRegistry::class)->regionsFor($pageUrl),
+    );
+    expect($fields)->not->toContain('content');
+
+    get(resolve(EditableRegionSigner::class)->signedEditUrl($textRegion))->assertForbidden();
 
     expect($translation->fresh()?->content)->toBe($content);
+});
+
+it('lets an editor clear the optional meta description but not the title', function (): void {
+    bindEditRegionFieldAdminAccess(true);
+    allowEditRegionFieldFrontendAuthoringEdits();
+    actingAs(User::factory()->create());
+
+    $translation = createEditRegionFieldTranslation(['meta' => ['description' => 'Original description']]);
+
+    Livewire::test('edit-region-field', ['payload' => editableRegionFieldPayload($translation, 'meta.description', type: 'textarea')])
+        ->set('data.value', '')
+        ->call('save')
+        ->assertHasNoErrors()
+        ->assertSet('savedStatus', 'published');
+
+    expect(data_get($translation->fresh()?->meta, 'description'))->toBeIn(['', null]);
+
+    Livewire::test('edit-region-field', ['payload' => editableRegionFieldPayload($translation, 'title')])
+        ->set('data.value', '')
+        ->call('save')
+        ->assertHasErrors(['data.value' => 'required']);
 });
 
 it('refuses non-string metadata in the signed textarea editor without changing it', function (mixed $value): void {

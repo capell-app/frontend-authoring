@@ -65,7 +65,7 @@ final class FrontendAuthoringServiceProvider extends AbstractPackageServiceProvi
             $this->app->singleton(AuthoringMarkerEligibility::class, DefaultAuthoringMarkerEligibility::class);
         }
 
-        $this->app->singleton(EditableRegionRegistry::class, fn (): EditableRegionRegistry => new EditableRegionRegistry);
+        $this->app->scoped(EditableRegionRegistry::class, fn (): EditableRegionRegistry => new EditableRegionRegistry);
         $this->app->singleton(EditableRegionSigner::class, fn (): EditableRegionSigner => new EditableRegionSigner);
         $this->app->singleton(EditorSurfaceRegistry::class, function (): EditorSurfaceRegistry {
             $registry = new EditorSurfaceRegistry;
