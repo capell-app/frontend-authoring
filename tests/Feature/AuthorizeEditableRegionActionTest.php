@@ -13,6 +13,7 @@ use Capell\FrontendAuthoring\Enums\EditableRegionInputType;
 use Capell\Tests\Fixtures\Models\User;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Gate;
+use Spatie\Permission\Models\Permission;
 
 /**
  * @param  list<string>  $permissions
@@ -116,4 +117,14 @@ it('allows package supplied region permissions when the specific ability passes'
     );
 
     expect(AuthorizeEditableRegionAction::run($user, $payload, $pageUrl))->toBeTrue();
+});
+
+it('lets a user who holds the declared edit permission edit regions, and no one else', function (): void {
+    $holder = User::factory()->create();
+    $other = User::factory()->create();
+    $holder->givePermissionTo(Permission::findOrCreate('frontend-authoring.edit', 'web'));
+    $payload = frontendAuthoringAuthorizationPayload();
+
+    expect(AuthorizeEditableRegionAction::run($holder, $payload))->toBeTrue()
+        ->and(AuthorizeEditableRegionAction::run($other, $payload))->toBeFalse();
 });

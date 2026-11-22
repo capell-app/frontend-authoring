@@ -10,7 +10,7 @@ Install Admin, Core, Frontend, and HTML Cache first. Frontend Authoring installs
 - `CAPELL_FRONTEND_AUTHORING_REQUIRE_APPROVAL` enables the Publishing Studio path and defaults to false; and
 - `CAPELL_FRONTEND_AUTHORING_WORKSPACE_NAME` names approval workspaces.
 
-The host application must grant the `frontend-authoring.edit` gate, or the underlying record's `editContent`/`update` ability, for the requested page. The package's fallback gate denies access. Being recognised as an administrator is necessary but does not grant edit regions by itself. Package-supplied regions can require additional gates too.
+Installing the package creates the `frontend-authoring.edit` permission and gives it to the super admin role. Grant it to any other role that should edit regions, or rely on the underlying record's `editContent`/`update` ability for the requested page. The package's fallback gate adds no rule of its own, so a user with neither is denied. Being recognised as an administrator is necessary but does not grant edit regions by itself. Package-supplied regions can require additional gates too.
 
 The administrator's session cookie must be valid on the public site's origin. The beacon deliberately starts only an existing session; it does not create a guest session or cookie. There is no queue worker or scheduler requirement.
 

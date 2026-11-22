@@ -1,7 +1,8 @@
 {
     "package": "frontend-authoring",
     "composerName": "capell-app/frontend-authoring",
-    "generatedFor": "deployment-screenshot-runner",
+    "generatedFor": "shared-capell-screenshot-runner",
+    "provenancePolicy": "runner-only-v1",
     "requiresInstalledPackage": true,
     "composerRequires": [
         "capell-app/core",

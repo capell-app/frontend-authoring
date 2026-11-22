@@ -12,6 +12,7 @@ use Capell\FrontendAuthoring\Http\Middleware\InjectAuthorisedBeacon;
 use Capell\FrontendAuthoring\Support\CoreBeaconCompatibility;
 use Capell\FrontendAuthoring\Support\RenderHooks\RegisterBeaconHook;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
 use Override;
 
@@ -27,7 +28,11 @@ final class FrontendServiceProvider extends ServiceProvider
 
     protected function bootInstalledRuntime(): void
     {
-        if (! CoreBeaconCompatibility::supportsPackageHook()) {
+        $incompatibility = CoreBeaconCompatibility::incompatibility();
+
+        if ($incompatibility !== null) {
+            Log::warning('Frontend Authoring is not attached to the public pages, so the editing dock is off.', ['reason' => $incompatibility]);
+
             return;
         }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Capell\Core\Data\Diagnostics\DoctorCheckResultData;
 use Capell\FrontendAuthoring\Health\FrontendAuthoringHealthCheck;
+use Capell\FrontendAuthoring\Support\CoreBeaconCompatibility;
 use Capell\FrontendAuthoring\Support\EditableRegionSigner;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Config;
@@ -16,7 +17,7 @@ it('reports a compatible capell api version', function (): void {
 it('runs real diagnostics returning check results', function (): void {
     $results = FrontendAuthoringHealthCheck::runDiagnostics();
 
-    expect($results)->toHaveCount(4)
+    expect($results)->toHaveCount(5)
         ->and($results->every(static fn (mixed $result): bool => $result instanceof DoctorCheckResultData))->toBeTrue();
 });
 
@@ -99,4 +100,16 @@ it('fails the beacon route check when the package route is unavailable', functio
     } finally {
         Route::setRoutes($registeredRoutes);
     }
+});
+
+it('reports why the editing dock is switched off instead of staying silent', function (): void {
+    $check = new FrontendAuthoringHealthCheck;
+    $passed = $check->frontendHookCheck();
+    $failed = $check->frontendHookResult(CoreBeaconCompatibility::INLINE_BEACON);
+
+    expect($passed->passed)->toBeTrue()
+        ->and($passed->remediation)->toBeNull()
+        ->and($failed->passed)->toBeFalse()
+        ->and($failed->message)->toContain('own beacon')
+        ->and($failed->remediation)->not->toBeEmpty();
 });

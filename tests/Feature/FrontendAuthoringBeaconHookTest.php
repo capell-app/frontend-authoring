@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 use Capell\Core\Contracts\Extensions\RegistersExtensionAsset;
 use Capell\Core\Contracts\Extensions\RegistersExtensionRenderHook;
+use Capell\Core\Data\Rendering\RenderHookContext;
 use Capell\Core\Models\Language;
 use Capell\Core\Models\Site;
 use Capell\Core\Models\SiteDomain;
 use Capell\Frontend\Contracts\AdminAccessCheckerInterface;
-use Capell\Frontend\Data\RenderHookContext;
 use Capell\Frontend\Enums\RenderHookLocation;
 use Capell\Frontend\Support\Render\FrontendHookRegistrar;
 use Capell\Frontend\Support\Render\RenderHookRegistry;

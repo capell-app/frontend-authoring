@@ -13,7 +13,8 @@ return [
 
     'selectors' => [
         'page_title' => '#main h1:first-of-type',
-        'meta_description' => '#main h1:first-of-type',
+        // A meta description has no element of its own. Leave null to share the page title's control.
+        'meta_description' => null,
         'page_content' => '#main .content-component:first-of-type',
     ],
 

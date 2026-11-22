@@ -38,6 +38,16 @@ return [
             'passed' => 'The capell-frontend-authoring.enabled flag is readable.',
             'remediation' => 'Ensure FrontendAuthoringServiceProvider merges the package configuration.',
         ],
+        'frontend_hook' => [
+            'failed' => [
+                'frontend_missing' => 'The Frontend package is not installed, so the editing dock cannot be added to public pages.',
+                'inline_beacon' => 'The installed Frontend package still adds its own beacon to public pages, so the editing dock is switched off to avoid two beacons.',
+                'page_data_missing' => 'The installed Frontend package has no page data component to check, so the editing dock is switched off.',
+            ],
+            'label' => 'Frontend Authoring: editing dock attached to public pages',
+            'passed' => 'The installed Frontend package supports the editing dock.',
+            'remediation' => 'Update Capell Frontend and Frontend Authoring together, then reload the application.',
+        ],
         'service_bindings' => [
             'failed' => 'Unresolvable bindings: :bindings.',
             'label' => 'Frontend Authoring: editing services available',

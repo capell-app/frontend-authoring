@@ -6,6 +6,7 @@ namespace Capell\FrontendAuthoring\Health;
 
 use Capell\Core\Contracts\Extensions\ChecksExtensionHealth;
 use Capell\Core\Data\Diagnostics\DoctorCheckResultData;
+use Capell\FrontendAuthoring\Support\CoreBeaconCompatibility;
 use Capell\FrontendAuthoring\Support\EditableRegionRegistry;
 use Capell\FrontendAuthoring\Support\EditableRegionSigner;
 use Capell\FrontendAuthoring\Support\EditorSurfaceRegistry;
@@ -43,6 +44,7 @@ final class FrontendAuthoringHealthCheck implements ChecksExtensionHealth
             $check->serviceBindingsCheck(),
             $check->configurationCheck(),
             $check->signingSecretCheck(),
+            $check->frontendHookCheck(),
         ]);
     }
 
@@ -131,6 +133,29 @@ final class FrontendAuthoringHealthCheck implements ChecksExtensionHealth
                 ? null
                 : $this->translation('health.signing_secret.remediation'),
             id: 'legacy.frontend.authoring.signing.secret',
+        );
+    }
+
+    /**
+     * Asserts the installed Frontend package can host the editing dock, so a disabled dock is reported.
+     */
+    public function frontendHookCheck(): DoctorCheckResultData
+    {
+        return $this->frontendHookResult(CoreBeaconCompatibility::incompatibility());
+    }
+
+    public function frontendHookResult(?string $reason): DoctorCheckResultData
+    {
+        return new DoctorCheckResultData(
+            label: $this->translation('health.frontend_hook.label'),
+            passed: $reason === null,
+            message: $reason === null
+                ? $this->translation('health.frontend_hook.passed')
+                : $this->translation('health.frontend_hook.failed.' . $reason),
+            remediation: $reason === null
+                ? null
+                : $this->translation('health.frontend_hook.remediation'),
+            id: 'frontend-authoring.frontend.hook',
         );
     }
 

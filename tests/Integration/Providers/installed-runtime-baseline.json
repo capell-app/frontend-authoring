@@ -4,12 +4,12 @@
     "scenarios": {
         "default": {
             "source": {
-                "ref": "origin/main",
-                "commit": "a6931e60ff901ee9a0ff072979ce1cdaf7771066",
+                "ref": "HEAD",
+                "commit": "521cc77de78770e73fff25fdf239bb2483c3a670",
                 "providers": {
                     "Providers/AdminServiceProvider.php": "fdef3f46a10b135dbab0011ffd96dd9230ba4d9431a0d3b9b684299585428290",
                     "Providers/FrontendAuthoringServiceProvider.php": "4bff9e03e32a96772b78f12f63e06da228a675b4b63d33903d0a8fc13fb3b62d",
-                    "Providers/FrontendServiceProvider.php": "6934a7722d96bb851d2a173b4d8f7b1a4abd0173c3c1a9ae9366860c3af3a17e",
+                    "Providers/FrontendServiceProvider.php": "f684f37fead480360a52b6cbcc4f0977ed31c8b97ed2da0a1fad69a40a60c34b",
                     "Providers/MigrationMetadataServiceProvider.php": "e8fd0969332cfaa786ff9a2b085b4385af092e60dba68863317095a35f3704e5"
                 },
                 "configure": null
@@ -56,7 +56,7 @@
                 "config-defaults": {
                     "capell-frontend-authoring.php": {
                         "enabled": true,
-                        "selectors.meta_description": "#main h1:first-of-type",
+                        "selectors.meta_description": null,
                         "selectors.page_content": "#main .content-component:first-of-type",
                         "selectors.page_title": "#main h1:first-of-type",
                         "workflow.require_approval": false,
@@ -232,7 +232,7 @@
                                 []
                             ],
                             "layout-builder": [
-                                "Capell\\LayoutBuilder\\Support\\FrontendAuthoring\\LayoutBuilderEditorSurface",
+                                "Capell\\LayoutBuilder\\Bridges\\FrontendAuthoring\\LayoutBuilderEditorSurface",
                                 []
                             ],
                             "media": [
@@ -433,7 +433,7 @@
                 "config-defaults": {
                     "capell-frontend-authoring.php": {
                         "enabled": true,
-                        "selectors.meta_description": "#main h1:first-of-type",
+                        "selectors.meta_description": null,
                         "selectors.page_content": "#main .content-component:first-of-type",
                         "selectors.page_title": "#main h1:first-of-type",
                         "workflow.require_approval": false,
@@ -479,7 +479,7 @@
                                 []
                             ],
                             "layout-builder": [
-                                "Capell\\LayoutBuilder\\Support\\FrontendAuthoring\\LayoutBuilderEditorSurface",
+                                "Capell\\LayoutBuilder\\Bridges\\FrontendAuthoring\\LayoutBuilderEditorSurface",
                                 []
                             ],
                             "media": [

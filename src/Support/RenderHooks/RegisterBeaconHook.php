@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Capell\FrontendAuthoring\Support\RenderHooks;
 
+use Capell\Core\Contracts\Rendering\RenderHookExtensionInterface;
+use Capell\Core\Data\Rendering\RenderHookContext;
 use Capell\Frontend\Contracts\AdminAccessCheckerInterface;
-use Capell\Frontend\Contracts\RenderHookExtensionInterface;
-use Capell\Frontend\Data\RenderHookContext;
 use Capell\Frontend\Support\Assets\PublicFrontendAssetUrl;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Log;

@@ -51,7 +51,7 @@ final class EditableRegionRegistry
                 field: 'title',
                 label: __('capell-frontend-authoring::authoring.page_title'),
                 type: EditableRegionInputType::Text,
-                selector: config('capell-frontend-authoring.selectors.page_title', '#main h1:first-of-type'),
+                selector: $this->pageTitleSelector(),
                 currentUrl: $currentUrl,
                 pageUrlId: (int) $pageUrl->getKey(),
                 siteId: (int) $pageUrl->site_id,
@@ -64,7 +64,7 @@ final class EditableRegionRegistry
                 field: 'meta.description',
                 label: __('capell-frontend-authoring::authoring.meta_description'),
                 type: EditableRegionInputType::Textarea,
-                selector: config('capell-frontend-authoring.selectors.meta_description', '#main h1:first-of-type'),
+                selector: $this->metaDescriptionSelector(),
                 currentUrl: $currentUrl,
                 pageUrlId: (int) $pageUrl->getKey(),
                 siteId: (int) $pageUrl->site_id,
@@ -106,6 +106,24 @@ final class EditableRegionRegistry
             fn (EditableRegionPayloadData $payload): EditableRegionPayloadData => $this->withCurrentFieldVersion($payload, $translation, $records),
             $regions,
         );
+    }
+
+    private function pageTitleSelector(): string
+    {
+        $selector = config('capell-frontend-authoring.selectors.page_title');
+
+        return is_string($selector) && $selector !== '' ? $selector : '#main h1:first-of-type';
+    }
+
+    /**
+     * A meta description is not rendered on the page, so unless a theme names an element for it the
+     * control follows the page title, including when the title selector is overridden.
+     */
+    private function metaDescriptionSelector(): string
+    {
+        $selector = config('capell-frontend-authoring.selectors.meta_description');
+
+        return is_string($selector) && $selector !== '' ? $selector : $this->pageTitleSelector();
     }
 
     /**
