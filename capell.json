@@ -6,6 +6,7 @@
     "kind": "package",
     "capellApiVersion": "^1.0",
     "version": "1.0.0",
+    "launchStatus": "preview",
     "description": "Lets signed-in staff fix a page title or text on the live page itself, through an editing panel that visitors never see.",
     "product": {
         "group": "Capell Essentials",
