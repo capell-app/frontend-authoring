@@ -22,6 +22,7 @@ use Capell\FrontendAuthoring\Enums\EditableRegionSurface;
 use Capell\FrontendAuthoring\Livewire\EditRegionField;
 use Capell\FrontendAuthoring\Support\EditableRegionRegistry;
 use Capell\FrontendAuthoring\Support\EditableRegionSigner;
+use Capell\FrontendAuthoring\Tests\Fixtures\UsesSiteScopedAuthoringSchema;
 use Capell\LayoutBuilder\LayoutBuilderServiceProvider;
 use Capell\LayoutBuilder\Support\LayoutBuilderAdminRegistrar;
 use Capell\Tests\Fixtures\Models\User;
@@ -41,13 +42,9 @@ use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
+uses(UsesSiteScopedAuthoringSchema::class);
+
 beforeEach(function (): void {
-    // These scenarios exercise the complete optional Layout Builder runtime.
-    // RefreshDatabase owns rollback; do not register a second migration teardown.
-    $this->artisan('migrate', [
-        '--path' => dirname(__DIR__, 3) . '/layout-builder/database/migrations',
-        '--realpath' => true,
-    ])->run();
     CapellCore::forcePackageInstalled(CapellAdminServiceProvider::$packageName);
     // The application has booted by now. Register the admin package the way the installer does, which is the one
     // late registration its provider allows (never under Octane or while a Livewire update may be served).
