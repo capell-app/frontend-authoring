@@ -62,6 +62,9 @@
             "assets": ["resources/dist/frontend-authoring-beacon.js"]
         }
     ],
+    "uninstall": {
+        "dataBehaviour": "keeps"
+    },
     "database": {
         "migrations": true,
         "settings": false,
