@@ -370,11 +370,16 @@ it('keeps real shared cache hits clean while adding the administrator beacon pri
     $response = $this->get($url);
     $response->assertOk()->assertSee('Cached page')->assertSee('frontend-authoring-beacon.js');
     expect($response->headers->get('Cache-Control'))->toContain('private')->toContain('no-store')
-        ->and(resolve(PageCache::class)->getCachePage(Request::create($url)))->not->toContain('frontend-authoring-beacon.js');
+        ->and(resolve(PageCache::class)->getCachePage(Request::create($url)))->not->toContain('frontend-authoring-beacon.js')
+        ->not->toContain('capell-edit-page-button')
+        ->not->toContain('Edit this page');
 
     $this->flushSession();
     auth()->forgetGuards();
     $guest = $this->get($url);
-    $guest->assertOk()->assertSee('Cached page')->assertDontSee('frontend-authoring-beacon.js');
+    $guest->assertOk()->assertSee('Cached page')
+        ->assertDontSee('frontend-authoring-beacon.js')
+        ->assertDontSee('capell-edit-page-button')
+        ->assertDontSee('Edit this page');
     expect($guest->headers->get('X-Frontend-Cache'))->toBe('HIT');
 });

@@ -11,6 +11,7 @@ return [
     'discard_changes' => 'Discard unsaved changes?',
     'edit' => 'Edit',
     'edit_conflict' => 'This content changed after you opened the editor. Reload the editor and reapply your change.',
+    'needs_page_editor' => 'Changes to this page need review. Edit it in the page editor and submit it for review there.',
     'editor_load_error' => 'The editor is taking longer than expected to load. Close it and try again.',
     'editor_loading' => 'Loading editor...',
     'editable_area' => '1 editable area',
@@ -18,6 +19,7 @@ return [
     'edit_mode' => 'Edit mode',
     'edit_page' => 'Edit page',
     'edit_page_active' => 'Editing on',
+    'edit_this_page' => 'Edit this page',
     'edit_region' => 'Edit content',
     'page_details' => 'Page details',
     'input_types' => [

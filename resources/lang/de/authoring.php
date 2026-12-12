@@ -11,6 +11,7 @@ return [
     'discard_changes' => 'Nicht gespeicherte Änderungen verwerfen?',
     'edit' => 'Bearbeiten',
     'edit_conflict' => 'Dieser Inhalt wurde geändert, nachdem Sie den Editor geöffnet haben. Laden Sie den Editor neu und wenden Sie Ihre Änderung erneut an.',
+    'needs_page_editor' => 'Änderungen an dieser Seite müssen geprüft werden. Bearbeiten Sie sie im Seiteneditor und reichen Sie sie dort zur Prüfung ein.',
     'editor_load_error' => 'Der Editor benötigt länger als erwartet zum Laden. Schließen Sie ihn und versuchen Sie es erneut.',
     'editor_loading' => 'Editor wird geladen ...',
     'editable_area' => '1 bearbeitbarer Bereich',
@@ -18,6 +19,7 @@ return [
     'edit_mode' => 'Bearbeitungsmodus',
     'edit_page' => 'Seite bearbeiten',
     'edit_page_active' => 'Bearbeitung aktiv',
+    'edit_this_page' => 'Diese Seite bearbeiten',
     'edit_region' => 'Inhalt bearbeiten',
     'page_details' => 'Seitendetails',
     'input_types' => [

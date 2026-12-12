@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Capell\Admin\Providers\AdminServiceProvider as CapellAdminServiceProvider;
 use Capell\BlockLibrary\Providers\BlockLibraryServiceProvider;
+use Capell\Core\Actions\LoadSiteDomainFromUrlAction;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Models\Language;
 use Capell\Core\Models\Page;
@@ -14,7 +15,9 @@ use Capell\Core\Models\Translation;
 use Capell\Core\Support\Packages\InstalledRuntimeLifecycle;
 use Capell\Core\Support\Packages\PackageSurfaceRegistrar;
 use Capell\Core\Support\Permissions\PermissionTeamContext;
+use Capell\Core\Support\Permissions\SiteAccess;
 use Capell\Frontend\Contracts\AdminAccessCheckerInterface;
+use Capell\Frontend\Support\Loader\SiteLoader;
 use Capell\FrontendAuthoring\Actions\BuildEditableRegionManifestAction;
 use Capell\FrontendAuthoring\Actions\ValidateEditableRegionPayloadAction;
 use Capell\FrontendAuthoring\Data\EditableRegionPayloadData;
@@ -28,6 +31,7 @@ use Capell\LayoutBuilder\Support\LayoutBuilderAdminRegistrar;
 use Capell\Tests\Fixtures\Models\User;
 use Filament\Panel;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -66,7 +70,7 @@ beforeEach(function (): void {
         #[Override]
         public function isAdmin(Authenticatable $user): bool
         {
-            return $user instanceof User && ($user->isGlobalAdmin() || $user->hasRole(['editor', 'admin']));
+            return $user instanceof User && ($user->isGlobalAdmin() || $user->hasRole(['editor', 'administrator']));
         }
     });
 });
@@ -114,29 +118,53 @@ function siteScopedAuthoringRole(string $name, bool $canEdit = true): Role
 }
 
 /**
- * @param  array<string, int|string>  $additionalPayload
+ * The regions the signed-in user may edit on the page at this URL, resolved the way the
+ * live site resolves a page: by its domain, inside that site's permission team. The live
+ * beacon no longer sends regions (it only gives the Edit this page link), but the signed
+ * region editor still serves them until it is removed.
+ *
+ * @param  array<string, int|string>  $additionalPayload  ignored: the site always comes from the URL
  * @return array<string, array<string, mixed>>
  */
 function siteScopedAuthoringBeaconRegions(string $url, array $additionalPayload = []): array
 {
-    $origin = parse_url($url, PHP_URL_SCHEME) . '://' . parse_url($url, PHP_URL_HOST);
-    $response = postJson($origin . '/beacon', ['url' => $url, ...$additionalPayload]);
-    $response->assertOk();
+    $user = auth()->user();
+    $resolved = LoadSiteDomainFromUrlAction::run($url, sites: SiteLoader::getSites());
 
-    $script = $response->json('scripts.0');
-
-    if ($script === null) {
+    if (! $user instanceof Authenticatable || ! is_array($resolved)) {
         return [];
     }
 
-    expect($script)->toBeString();
-    throw_unless(is_string($script), RuntimeException::class, 'Expected an editable region script.');
-    expect(preg_match('/window\.CapellFrontendAuthoring\.renderRegions\((.*)\);/', $script, $matches))->toBe(1);
-    throw_unless(isset($matches[1]), RuntimeException::class, 'Expected an editable region manifest.');
+    [$siteDomain, $path] = $resolved;
+    $pageUrl = PageUrl::query()
+        ->where('site_id', $siteDomain->site_id)
+        ->where('language_id', $siteDomain->language_id)
+        ->where('url', $path)
+        ->enabled()
+        ->first();
+
+    if (! $pageUrl instanceof PageUrl) {
+        return [];
+    }
+
+    $origin = parse_url($url, PHP_URL_SCHEME) . '://' . parse_url($url, PHP_URL_HOST);
+    $build = function () use ($origin, $pageUrl, $user): array {
+        // Signed links are minted for the domain the page was opened on, as in a live request.
+        URL::forceRootUrl($origin);
+
+        try {
+            return BuildEditableRegionManifestAction::run($pageUrl, $user);
+        } finally {
+            URL::forceRootUrl(null);
+        }
+    };
+    $manifest = config('permission.teams')
+        ? PermissionTeamContext::run(SiteAccess::forActor($user)->isGlobal() ? null : $siteDomain->site_id, $build, $user instanceof Model ? $user : null)
+        : $build();
 
     $regions = [];
 
-    foreach (capell_string_keyed_array(capell_json_array($matches[1])) as $id => $region) {
+    foreach (capell_string_keyed_array($manifest) as $id => $region) {
         throw_unless(is_array($region), RuntimeException::class, 'Expected an editable region object.');
         $regions[$id] = capell_string_keyed_array($region);
     }
@@ -167,7 +195,7 @@ it('returns only the resolved site regions to a site-scoped editor and restores 
     $other = siteScopedAuthoringPage('other-authoring.test');
     $user = User::factory()->create();
     $user->assignRoleForSite($own->site, siteScopedAuthoringRole('editor'));
-    $user->assignRoleForSite($other->site, siteScopedAuthoringRole('admin', false));
+    $user->assignRoleForSite($other->site, siteScopedAuthoringRole('administrator', false));
     actingAs($user);
     $team = $previousTeam === null ? null : $other->site_id;
     resolve(PermissionRegistrar::class)->setPermissionsTeamId($team);
@@ -232,7 +260,7 @@ it('scopes direct manifest building and payload validation to the persisted page
     $other = siteScopedAuthoringPage('direct-other.test');
     $user = User::factory()->create();
     $user->assignRoleForSite($own->site, siteScopedAuthoringRole('editor'));
-    $user->assignRoleForSite($other->site, siteScopedAuthoringRole('admin', false));
+    $user->assignRoleForSite($other->site, siteScopedAuthoringRole('administrator', false));
 
     resolve(PermissionRegistrar::class)->setPermissionsTeamId($other->site_id);
     $ownPayload = resolve(EditableRegionRegistry::class)->regionsFor($own)[0];
@@ -263,7 +291,7 @@ it('authorises signed editor requests and livewire saves in the page site and de
     $other = siteScopedAuthoringPage('editor-other.test');
     $user = User::factory()->create();
     $user->assignRoleForSite($own->site, siteScopedAuthoringRole('editor'));
-    $user->assignRoleForSite($other->site, siteScopedAuthoringRole('admin', false));
+    $user->assignRoleForSite($other->site, siteScopedAuthoringRole('administrator', false));
     actingAs($user);
     $signer = resolve(EditableRegionSigner::class);
     $ownPayload = resolve(EditableRegionRegistry::class)->regionsFor($own)[0];
@@ -397,7 +425,7 @@ it('rejects payload tampering and a valid region minted for an inaccessible page
     ]);
     $user = User::factory()->create();
     $user->assignRoleForSite($own->site, siteScopedAuthoringRole('editor'));
-    $user->assignRoleForSite($other->site, siteScopedAuthoringRole('admin', false));
+    $user->assignRoleForSite($other->site, siteScopedAuthoringRole('administrator', false));
     actingAs($user);
     $signer = resolve(EditableRegionSigner::class);
     $payload = resolve(EditableRegionRegistry::class)->regionsFor($own)[0];

@@ -46,31 +46,43 @@
         }
     }
 
-    function executeBootstrapScripts(scripts) {
-        if (!Array.isArray(scripts)) {
+    function showEditButton(edit) {
+        if (
+            !edit ||
+            typeof edit.url !== 'string' ||
+            edit.url === '' ||
+            typeof edit.label !== 'string'
+        ) {
             return
         }
 
-        const nonce = document.querySelector('script[nonce]')?.nonce
+        let link = document.getElementById('capell-edit-page-button')
 
-        scripts.forEach((scriptContent) => {
-            if (
-                typeof scriptContent !== 'string' ||
-                scriptContent.trim() === ''
-            ) {
-                return
-            }
+        if (!link) {
+            link = document.createElement('a')
+            link.id = 'capell-edit-page-button'
+            link.style.cssText = [
+                'position:fixed',
+                'right:max(1rem, env(safe-area-inset-right))',
+                'bottom:max(1rem, env(safe-area-inset-bottom))',
+                'z-index:2147483000',
+                'padding:0.5rem 0.875rem',
+                'border-radius:999px',
+                'background:#111827',
+                'color:#fff',
+                'font:500 0.875rem/1.25 system-ui, sans-serif',
+                'text-decoration:none',
+                'box-shadow:0 4px 12px rgba(0, 0, 0, 0.2)',
+            ].join(';')
+            document.body.appendChild(link)
+        }
 
-            const bootstrap = document.createElement('script')
+        link.href = edit.url
+        link.textContent = edit.label
+    }
 
-            if (nonce) {
-                bootstrap.nonce = nonce
-            }
-
-            bootstrap.text = scriptContent
-            document.body.appendChild(bootstrap)
-            bootstrap.remove()
-        })
+    function removeEditButton() {
+        document.getElementById('capell-edit-page-button')?.remove()
     }
 
     function requestBeacon() {
@@ -133,17 +145,19 @@
                 return response.ok ? response.json() : null
             })
             .then((payload) => {
-                if (
-                    !payload ||
-                    !Array.isArray(payload.scripts) ||
-                    payload.scripts.length === 0
-                ) {
+                // Only "not staff" stops the beacon for this tab. Staff keep asking on later
+                // pages, because their right to edit can differ from page to page.
+                if (!payload || payload.staff !== true) {
                     setSessionBackoff()
 
                     return
                 }
 
-                executeBootstrapScripts(payload.scripts)
+                if (payload.edit) {
+                    showEditButton(payload.edit)
+                } else {
+                    removeEditButton()
+                }
             })
             .catch(() => setSessionBackoff())
     }

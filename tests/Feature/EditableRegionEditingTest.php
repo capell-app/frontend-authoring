@@ -12,6 +12,7 @@ use Capell\Core\Models\PageUrl;
 use Capell\Core\Models\Site;
 use Capell\Core\Models\SiteDomain;
 use Capell\Core\Models\Translation;
+use Capell\Core\Support\Publishing\PageReviewGuard;
 use Capell\Frontend\Contracts\AdminAccessCheckerInterface;
 use Capell\FrontendAuthoring\Actions\ClearAffectedCachedUrlsAction;
 use Capell\FrontendAuthoring\Actions\CollectAffectedCachedUrlsAction;
@@ -19,8 +20,10 @@ use Capell\FrontendAuthoring\Actions\UpdateEditableRegionAction;
 use Capell\FrontendAuthoring\Contracts\EditableRegionApprovalWorkflow;
 use Capell\FrontendAuthoring\Data\EditableRegionPayloadData;
 use Capell\FrontendAuthoring\Enums\EditableRegionInputType;
+use Capell\FrontendAuthoring\Enums\EditableRegionSaveStatus;
 use Capell\FrontendAuthoring\Enums\EditableRegionSurface;
 use Capell\FrontendAuthoring\Exceptions\EditableRegionConflictException;
+use Capell\FrontendAuthoring\Exceptions\EditableRegionNeedsPageEditorException;
 use Capell\FrontendAuthoring\Http\Controllers\EditRegionController;
 use Capell\FrontendAuthoring\Support\EditableRegionFieldVersion;
 use Capell\FrontendAuthoring\Support\EditableRegionRegistry;
@@ -1140,4 +1143,84 @@ it('does not record a page revision while an inline edit waits for approval', fu
 
     expect($result['status'])->toBe('pending_approval')
         ->and(PageRevision::query()->where('page_uuid', $page->uuid)->count())->toBe($before);
+});
+
+/**
+ * An installed handler that stages page edits for review, such as Publishing Studio's.
+ */
+function bindPageReviewStaging(): void
+{
+    app()->instance(PageReviewGuard::HANDLER, new class
+    {
+        public function stageForReview(): bool
+        {
+            return true;
+        }
+    });
+}
+
+it('sends an inline edit to a page visitors see through approval for someone who may not publish it, even with approval switched off', function (): void {
+    // The page is set up before anyone signs in: a new page visitors see is a publication, which the
+    // review guard refuses from this person, so they may only reach it through the inline edit.
+    $translation = createEditableRegionTranslation();
+    Page::query()->whereKey($translation->translatable_id)->update(['visible_from' => now()->subDay(), 'visible_until' => null]);
+    $user = User::factory()->create();
+    actingAs($user);
+    allowEditableRegionEdits();
+    bindPageReviewStaging();
+    app()->instance(EditableRegionApprovalWorkflow::class, new class implements EditableRegionApprovalWorkflow
+    {
+        public function supports(Model $record): bool
+        {
+            return true;
+        }
+
+        public function saveForApproval(Model $record, Authenticatable $actor, string $currentUrl, Closure $applyValue): string
+        {
+            return 'https://preview.test/staged';
+        }
+    });
+
+    $result = UpdateEditableRegionAction::run(editableRegionPayload($translation->refresh(), 'title'), 'Unreviewed title', $user);
+
+    expect($result['status'])->toBe(EditableRegionSaveStatus::PendingApproval->value)
+        ->and($translation->refresh()->title)->toBe('Original title');
+});
+
+it('refuses an inline edit to a page visitors see from someone who may not publish it when no approval workflow is installed', function (): void {
+    // The page is set up before anyone signs in: a new page visitors see is a publication, which the
+    // review guard refuses from this person, so they may only reach it through the inline edit.
+    $translation = createEditableRegionTranslation();
+    Page::query()->whereKey($translation->translatable_id)->update(['visible_from' => now()->subDay(), 'visible_until' => null]);
+    $user = User::factory()->create();
+    actingAs($user);
+    allowEditableRegionEdits();
+    bindPageReviewStaging();
+    app()->offsetUnset(EditableRegionApprovalWorkflow::class);
+
+    expect(fn (): array => UpdateEditableRegionAction::run(editableRegionPayload($translation->refresh(), 'title'), 'Unreviewed title', $user))
+        ->toThrow(HttpException::class);
+
+    expect($translation->refresh()->title)->toBe('Original title');
+});
+
+it('sends someone the approval workflow will not take an edit from to the page editor, saving nothing', function (): void {
+    // The page is set up before anyone signs in: a new page visitors see is a publication, which the
+    // review guard refuses from this person, so they may only reach it through the inline edit.
+    $translation = createEditableRegionTranslation();
+    Page::query()->whereKey($translation->translatable_id)->update(['visible_from' => now()->subDay(), 'visible_until' => null]);
+    $user = User::factory()->create();
+    actingAs($user);
+    allowEditableRegionEdits();
+    bindPageReviewStaging();
+    ensureEditableRegionWorkflowTables();
+    WorkspaceRegistry::reset();
+    WorkspaceRegistry::register(Translation::class);
+    Route::get('/workflow-preview-stub', fn (): string => 'preview')->name('capell-frontend.home');
+
+    expect(fn (): array => UpdateEditableRegionAction::run(editableRegionPayload($translation->refresh(), 'title'), 'Unreviewed title', $user))
+        ->toThrow(EditableRegionNeedsPageEditorException::class, __('capell-frontend-authoring::authoring.needs_page_editor'));
+
+    expect($translation->refresh()->title)->toBe('Original title')
+        ->and(Workspace::query()->withTrashed()->count())->toBe(0);
 });

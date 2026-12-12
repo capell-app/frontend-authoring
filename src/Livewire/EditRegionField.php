@@ -12,6 +12,7 @@ use Capell\FrontendAuthoring\Actions\ValidateEditableRegionPayloadAction;
 use Capell\FrontendAuthoring\Data\EditableRegionPayloadData;
 use Capell\FrontendAuthoring\Enums\EditableRegionInputType;
 use Capell\FrontendAuthoring\Exceptions\EditableRegionConflictException;
+use Capell\FrontendAuthoring\Exceptions\EditableRegionNeedsPageEditorException;
 use Capell\FrontendAuthoring\Exceptions\UnsupportedEditableRegionValueException;
 use Capell\FrontendAuthoring\Support\EditableRegionFieldVersion;
 use Capell\FrontendAuthoring\Support\EditableRegionSigner;
@@ -108,8 +109,8 @@ class EditRegionField extends LivewireComponent implements HasForms
 
         try {
             $result = resolve(UpdateEditableRegionAction::class)->handle($region, $value, $user);
-        } catch (EditableRegionConflictException $editableRegionConflictException) {
-            $this->addError('data.value', $editableRegionConflictException->getMessage());
+        } catch (EditableRegionConflictException|EditableRegionNeedsPageEditorException $refused) {
+            $this->addError('data.value', $refused->getMessage());
             $this->savedStatus = null;
 
             return;

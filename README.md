@@ -2,17 +2,15 @@
 
 <!-- prettier-ignore-start -->
 
-Fix a typo in a page's title or text where you spot it on the live page, without finding the page in the admin first. Signed-in staff see a small panel with the page name and an Edit page button. Switch it on and edit buttons appear beside the page title and main text. Click one, change the words in a pop-up editor, save, and the public page is refreshed.
+Jump from the live site to the page editor. Signed-in staff who can edit the page they are looking at see one small "Edit this page" button in the bottom-right corner. It opens that page in the admin editor. There is no editing on the live page itself.
 
-You can edit a field if you could edit that page in the admin. Pages written as plain content offer the main text. Pages built from blocks offer only the title and page description. If someone else changed a field after you opened it, your save is refused with a message about the conflict.
+The button appears only to people who could edit that page in the admin. Someone signed in without edit rights on that page sees nothing.
 
-For the panel to appear, open the admin first, signed in, in the same browser and on the same domain as the public site. Visitors see none of it, and nothing for it is added to the HTML they or your cache receive.
-
-Click the page name on the panel to see when the page was last updated and by whom, and whether the public copy is cached.
+For the button to appear, open the admin first, signed in, in the same browser and on the same domain as the public site. Visitors see none of it, and nothing for it is added to the HTML they or your cache receive, because the button is requested after the page loads.
 
 - **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/frontend-authoring).
-- **Licence:** Check the licence terms on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/frontend-authoring).
-- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.66`, `capell-app/core ^1.0.87`, `capell-app/frontend ^1.0.72`, `capell-app/html-cache ^1.0`, `filament/filament ^5.12.1`, `spatie/laravel-package-tools ^1.14`.
+- **Licence:** Published under MIT in `composer.json`.
+- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.66`, `capell-app/core ^1.0.92`, `capell-app/frontend ^1.0.72`, `capell-app/html-cache ^1.0`, `filament/filament ^5.12.1`, `spatie/laravel-package-tools ^1.14`.
 - **Install:** `composer require capell-app/frontend-authoring`.
 
 ## Quick Start
@@ -30,7 +28,7 @@ Editable-region registries, authorisation and validation Actions, signed URLs, a
 
 ## Limits And Pitfalls
 
-- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.66`, `capell-app/core ^1.0.87`, `capell-app/frontend ^1.0.72`, `capell-app/html-cache ^1.0`.
+- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.66`, `capell-app/core ^1.0.92`, `capell-app/frontend ^1.0.72`, `capell-app/html-cache ^1.0`.
 - Run migrations before opening package resources or public routes.
 - Review middleware, throttling, signatures, and public-output safety in `routes/web.php` before exposing routes.
 - Keep public Blade and cached HTML free of authoring markers, model IDs, permissions, signed editor URLs, and lazy database queries.
@@ -38,13 +36,11 @@ Editable-region registries, authorisation and validation Actions, signed URLs, a
 
 ## Screens And Workflow
 
-![Capell app frontend authoring working on the public homepage](docs/screenshots/capell-app-frontend-authoring-working.png)
+![Frontend page with the Edit this page button for staff](docs/screenshots/frontend-page-with-authoring-enabled.png)
 
-![Capell app frontend authoring working on mobile](docs/screenshots/capell-app-frontend-authoring-mobile.png)
+![Beacon network request with admin sidebar menu open](docs/screenshots/frontend-authoring-admin-sidebar-menu-open.png)
 
-- Frontend page with authoring enabled for admins (frontend).
-- Capell app frontend authoring working on the public homepage (frontend).
-- Capell app frontend authoring working on mobile (frontend).
+- Frontend page with the Edit this page button for staff (frontend).
 - Beacon network request with admin sidebar menu open (admin).
 
 ## Install Impact

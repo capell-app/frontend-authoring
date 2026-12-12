@@ -2,17 +2,15 @@
 
 declare(strict_types=1);
 
+use Capell\Core\Actions\GetEditPageResourceUrlAction;
 use Capell\Core\Models\Language;
 use Capell\Core\Models\Page;
 use Capell\Core\Models\PageUrl;
 use Capell\Core\Models\Site;
 use Capell\Core\Models\SiteDomain;
 use Capell\Frontend\Contracts\AdminAccessCheckerInterface;
-use Capell\FrontendAuthoring\Actions\BuildAuthoringBannerContextAction;
-use Capell\FrontendAuthoring\Actions\BuildEditableRegionManifestAction;
 use Capell\FrontendAuthoring\Support\AuthoringMarker;
 use Capell\HtmlCache\Http\Middleware\HtmlCacheMiddleware;
-use Capell\HtmlCache\Models\CachedModelUrl;
 use Capell\HtmlCache\Support\Cache\HtmlCachePublicationGuard;
 use Capell\HtmlCache\Support\Cache\PageCache;
 use Capell\Tests\Fixtures\Models\User;
@@ -22,6 +20,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 
@@ -49,7 +48,16 @@ function fakeAdminAccessChecker(bool $isAdmin = true): void
 
 function allowFrontendAuthoringEditsForBeaconTests(): void
 {
-    Gate::before(fn (Authenticatable $user, string $ability): ?bool => $ability === 'frontend-authoring.edit' ? true : null);
+    Gate::before(fn (Authenticatable $user, string $ability): ?bool => $ability === 'update' ? true : null);
+
+    registerPageEditorRouteForBeaconTests();
+}
+
+function registerPageEditorRouteForBeaconTests(): void
+{
+    // This package's test app has no admin panel, so give the page editor the route name an installed admin uses.
+    Route::get('/admin/pages/{record}/edit', fn (): string => '')->name('filament.admin.resources.pages.edit');
+    Route::getRoutes()->refreshNameLookups();
 }
 
 /**
@@ -67,17 +75,6 @@ function postSameOriginBeacon(string $url, array $headers = []): TestResponse
         'Host' => $host . (is_int($port) ? ':' . $port : ''),
         'X-Forwarded-Proto' => $scheme,
     ] + $headers);
-}
-
-function frontendAuthoringFrontendRenderBudgetMilliseconds(): float
-{
-    $manifest = json_decode(
-        (string) file_get_contents(dirname(__DIR__, 2) . '/capell.json'),
-        true,
-        flags: JSON_THROW_ON_ERROR,
-    );
-
-    return (float) data_get($manifest, 'performance.frontendRenderBudgetMs', 20);
 }
 
 it('returns 404 if no site domain', function (): void {
@@ -105,64 +102,7 @@ it('returns no authoring payload for authenticated non-admin users', function ()
     $response->assertJsonMissingPath('user');
 });
 
-it('returns beacon scripts for admin user with url', function (): void {
-    $user = User::factory()->create(['name' => 'Test User']);
-    actingAs($user);
-
-    fakeAdminAccessChecker();
-    allowFrontendAuthoringEditsForBeaconTests();
-
-    $site = Site::factory()->create();
-    $language = Language::factory()->create();
-    SiteDomain::factory()->for($site)->for($language)->create();
-    $page = Page::factory()->site($site)->create();
-    PageUrl::factory()->for($site)->for($language)->page($page)->create();
-
-    $response = postSameOriginBeacon($page->pageUrl->full_url);
-
-    $response->assertOk();
-    $response->assertJsonStructure([
-        'scripts',
-    ]);
-
-    expect($response->json('scripts.0'))
-        ->toContain('CapellFrontendAuthoring')
-        ->toContain('edit_url')
-        ->toContain('capell-authoring-overlay-layer')
-        ->toContain('capell-authoring-editing')
-        ->toContain('capell-authoring-control')
-        ->toContain('capell-authoring-dock')
-        ->toContain('Admin editing')
-        ->toContain('Not cached')
-        ->toContain('Edit page')
-        ->toContain(':count editable areas')
-        ->not->toContain('capell-frontend-authoring::');
-});
-
-it('does not expose editable region urls to admins without frontend authoring permission', function (): void {
-    $user = User::factory()->create(['name' => 'Test User']);
-    actingAs($user);
-
-    fakeAdminAccessChecker();
-
-    $site = Site::factory()->create();
-    $language = Language::factory()->create();
-    SiteDomain::factory()->for($site)->for($language)->create();
-    $page = Page::factory()->site($site)->create();
-    PageUrl::factory()->for($site)->for($language)->page($page)->create();
-
-    $response = postSameOriginBeacon($page->pageUrl->full_url);
-
-    $response->assertOk();
-
-    expect($response->json('scripts.0'))
-        ->toContain('CapellFrontendAuthoring')
-        ->not->toContain('/authoring/regions/')
-        ->not->toContain('recordKey')
-        ->not->toContain('meta.description');
-});
-
-it('returns page and html cache context in admin authoring banner script', function (): void {
+it('gives staff who can edit the page the editor link for the Edit this page button', function (): void {
     $user = User::factory()->create(['name' => 'Test User']);
     actingAs($user);
 
@@ -173,40 +113,46 @@ it('returns page and html cache context in admin authoring banner script', funct
     $language = Language::factory()->create();
     SiteDomain::factory()->for($site)->for($language)->create();
     $page = Page::factory()->site($site)->create(['name' => 'Company page']);
-    $page->forceFill([
-        'updated_by' => $user->getKey(),
-        'updated_at' => now()->subMinutes(12),
-    ])->saveQuietly();
-    $pageUrl = PageUrl::factory()->for($site)->for($language)->page($page)->create([
-        'url' => '/company',
-    ]);
+    PageUrl::factory()->for($site)->for($language)->page($page)->create();
 
-    CachedModelUrl::query()->create([
-        'url' => $pageUrl->full_url,
-        'url_hash' => CachedModelUrl::hashUrl($pageUrl->full_url),
-        'path' => $pageUrl->url,
-        'site_id' => $site->getKey(),
-        'site_domain_id' => $pageUrl->siteDomain?->getKey(),
-        'language_id' => $language->getKey(),
-        'cacheable_type' => $page->getMorphClass(),
-        'cacheable_id' => $page->getKey(),
-        'cached_at' => now()->subMinutes(5),
-        'last_seen_at' => now()->subMinutes(5),
-    ]);
+    $editPath = parse_url((string) GetEditPageResourceUrlAction::run($page), PHP_URL_PATH);
 
-    $response = postSameOriginBeacon($pageUrl->full_url);
+    $response = postSameOriginBeacon($page->pageUrl->full_url);
 
     $response->assertOk();
+    $linkUrl = $response->json('edit.url');
+    assert(is_string($linkUrl));
 
-    expect($response->json('scripts.0'))
-        ->toContain('Company page')
-        ->toContain('/company')
-        ->toContain('HTML cached')
-        ->toContain('Test User')
-        ->toContain('--capell-authoring-bottom-offset');
+    expect($editPath)->toBe('/admin/pages/' . $page->getKey() . '/edit')
+        ->and(array_keys((array) $response->json()))->toBe(['staff', 'edit'])
+        ->and($response->json('staff'))->toBeTrue()
+        ->and(parse_url($linkUrl, PHP_URL_PATH))->toBe($editPath)
+        ->and($response->json('edit.label'))->toBe('Edit this page');
 });
 
-it('keeps the admin beacon inside a bounded query budget and renders its script inside the declared frontend budget', function (): void {
+it('tells staff who cannot edit that page to keep asking but gives them no button', function (): void {
+    $user = User::factory()->create(['name' => 'Test User']);
+    actingAs($user);
+
+    fakeAdminAccessChecker();
+    // The editor route exists, so only the update check can leave the button out.
+    registerPageEditorRouteForBeaconTests();
+    Gate::before(fn (Authenticatable $actor, string $ability): ?bool => $ability === 'update' ? false : null);
+
+    $site = Site::factory()->create();
+    $language = Language::factory()->create();
+    SiteDomain::factory()->for($site)->for($language)->create();
+    $page = Page::factory()->site($site)->create();
+    PageUrl::factory()->for($site)->for($language)->page($page)->create();
+
+    expect((string) GetEditPageResourceUrlAction::run($page))->not->toBe('');
+
+    postSameOriginBeacon($page->pageUrl->full_url)
+        ->assertOk()
+        ->assertExactJson(['staff' => true]);
+});
+
+it('keeps the editor beacon inside a bounded query budget', function (): void {
     $user = User::factory()->create(['name' => 'Test User']);
     actingAs($user);
 
@@ -217,10 +163,6 @@ it('keeps the admin beacon inside a bounded query budget and renders its script 
     $language = Language::factory()->create();
     SiteDomain::factory()->for($site)->for($language)->create();
     $page = Page::factory()->site($site)->create(['name' => 'Budget page']);
-    $page->forceFill([
-        'updated_by' => $user->getKey(),
-        'updated_at' => now()->subMinutes(5),
-    ])->saveQuietly();
     $pageUrl = PageUrl::factory()->for($site)->for($language)->page($page)->create([
         'url' => '/budget',
     ]);
@@ -238,62 +180,8 @@ it('keeps the admin beacon inside a bounded query budget and renders its script 
 
     $response->assertOk();
 
-    $banner = BuildAuthoringBannerContextAction::run($pageUrl);
-    $regions = BuildEditableRegionManifestAction::run($pageUrl, $user);
-
-    view('capell::editor.bootstrap-script', [
-        'banner' => $banner,
-        'regions' => $regions,
-    ])->render();
-
-    $startedAt = hrtime(true);
-    $script = view('capell::editor.bootstrap-script', [
-        'banner' => $banner,
-        'regions' => $regions,
-    ])->render();
-    $renderMilliseconds = (hrtime(true) - $startedAt) / 1_000_000;
-
     expect($queryCount)->toBeLessThanOrEqual(14)
-        ->and($renderMilliseconds)->toBeLessThanOrEqual(frontendAuthoringFrontendRenderBudgetMilliseconds())
-        ->and($response->json('scripts.0'))->toContain('CapellFrontendAuthoring')
-        ->and($script)->toContain('CapellFrontendAuthoring');
-});
-
-it('escapes hostile page and editor names in admin authoring banner script', function (): void {
-    $user = User::factory()->create([
-        'name' => 'Editor <script>alert("editor")</script>',
-    ]);
-    actingAs($user);
-
-    fakeAdminAccessChecker();
-    allowFrontendAuthoringEditsForBeaconTests();
-
-    $site = Site::factory()->create();
-    $language = Language::factory()->create();
-    SiteDomain::factory()->for($site)->for($language)->create();
-    $page = Page::factory()->site($site)->create([
-        'name' => '<img src=x onerror=alert("page")>',
-    ]);
-    $page->forceFill([
-        'updated_by' => $user->getKey(),
-        'updated_at' => now()->subMinutes(12),
-    ])->saveQuietly();
-    $pageUrl = PageUrl::factory()->for($site)->for($language)->page($page)->create([
-        'url' => '/hostile',
-    ]);
-
-    $response = postSameOriginBeacon($pageUrl->full_url);
-
-    $response->assertOk();
-
-    $script = $response->json('scripts.0');
-
-    expect($script)
-        ->not->toContain('<img src=x')
-        ->not->toContain('<script>alert')
-        ->toContain('title.textContent = bannerContext.page')
-        ->toContain('\u003Cimg src=x')
-        ->toContain('\u003Cscript\u003Ealert');
+        ->and($response->json('edit.url'))->toBeString()->not->toBe('');
 });
 
 it('does not return authoring scripts for cross-origin admin beacons', function (): void {

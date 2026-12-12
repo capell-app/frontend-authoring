@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Capell\FrontendAuthoring\Actions;
 
+use Capell\Core\Actions\GetEditPageResourceUrlAction;
 use Capell\Core\Actions\LoadSiteDomainFromUrlAction;
+use Capell\Core\Contracts\Pageable;
 use Capell\Core\Models\PageUrl;
 use Capell\Core\Models\SiteDomain;
 use Capell\Core\Support\Permissions\PermissionTeamContext;
@@ -14,8 +16,8 @@ use Capell\Frontend\Support\Loader\SiteLoader;
 use Capell\FrontendAuthoring\Http\Requests\BeaconRequest;
 use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Foundation\Auth\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Gate;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
@@ -59,37 +61,44 @@ final class BuildBeaconResponseAction
         return $this->buildAuthoringResponse($user, $siteDomain, $url);
     }
 
+    /**
+     * Signed-in staff get `staff: true`, so the browser keeps asking on later pages, where their
+     * rights may differ. When they may update this page they also get the editor link for the one
+     * small "Edit this page" button the beacon script adds. No page data is sent, and anyone who
+     * is not staff gets an empty response, which tells the browser to stop asking in that tab.
+     */
     private function buildAuthoringResponse(AuthenticatableContract $user, SiteDomain $siteDomain, string $url): JsonResponse
     {
-        $data = [];
-
-        if ($this->isAdminUser($user) && config('capell-frontend-authoring.enabled') === true) {
-            /** @var User $user */
-            $data['user'] = [
-                'id' => $user->getKey(),
-                'name' => $this->userName($user),
-                'admin' => true,
-            ];
-            $pageUrl = $this->resolveEditablePageUrl($siteDomain, $url);
-
-            if ($pageUrl instanceof PageUrl) {
-                $data['scripts'] = [
-                    view('capell::editor.bootstrap-script', [
-                        'banner' => BuildAuthoringBannerContextAction::run($pageUrl),
-                        'regions' => BuildEditableRegionManifestAction::run($pageUrl, $user),
-                    ])->render(),
-                ];
-            }
+        if (! $this->isAdminUser($user) || config('capell-frontend-authoring.enabled') !== true) {
+            return response()->json([]);
         }
 
-        return response()->json($data);
+        $pageable = $this->resolveEditablePageUrl($siteDomain, $url)?->pageable;
+
+        if (! $pageable instanceof Pageable || ! $pageable instanceof Model || ! Gate::forUser($user)->allows('update', $pageable)) {
+            return response()->json(['staff' => true]);
+        }
+
+        $editUrl = GetEditPageResourceUrlAction::run($pageable);
+
+        if (! is_string($editUrl) || $editUrl === '') {
+            return response()->json(['staff' => true]);
+        }
+
+        return response()->json([
+            'staff' => true,
+            'edit' => [
+                'url' => $editUrl,
+                'label' => __('capell-frontend-authoring::authoring.edit_this_page'),
+            ],
+        ]);
     }
 
     private function resolveEditablePageUrl(SiteDomain $siteDomain, string $url): ?PageUrl
     {
         $pageUrl = PageUrl::withoutEvents(
             fn (): ?PageUrl => PageUrl::query()
-                ->with(['pageable.translation', 'translation', 'siteDomain'])
+                ->with(['pageable'])
                 ->where('site_id', $siteDomain->site_id)
                 ->where('language_id', $siteDomain->language_id)
                 ->where('url', $url)
@@ -161,13 +170,6 @@ final class BuildBeaconResponseAction
         $url = $request->validated('url');
 
         return is_string($url) && $url !== '' ? $url : null;
-    }
-
-    private function userName(User $user): string
-    {
-        $name = $user->getAttribute('name');
-
-        return is_string($name) ? $name : '';
     }
 
     private function isAdminUser(AuthenticatableContract $user): bool

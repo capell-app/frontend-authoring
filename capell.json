@@ -177,14 +177,14 @@
         ],
         "screenshots": [
             {
+                "path": "docs/screenshots/frontend-page-with-authoring-enabled.png",
+                "alt": "A public page viewed by a signed-in admin, with the Edit this page button at the bottom right",
+                "caption": "A signed-in editor sees the Edit this page button on the public page."
+            },
+            {
                 "path": "docs/assets/marketplace/extension-card.jpg",
                 "alt": "Marketplace card titled Frontend Authoring with a live page showing Edit buttons beside an admin settings page",
                 "caption": "The card that represents Frontend Authoring on its Marketplace listing."
-            },
-            {
-                "path": "docs/screenshots/capell-app-frontend-authoring-mobile.png",
-                "alt": "Phone-sized page with Edit buttons by the headline, a pop-up offering Page title and Page description, and an Edit page bar",
-                "caption": "Staff can pick a field to edit straight from the live page on a phone."
             }
         ],
         "categories": ["console", "foundation", "frontend"]

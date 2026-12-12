@@ -1,20 +1,15 @@
 # In-page Editing
 
-Frontend Authoring lets an admin edit page fields from the rendered frontend without putting editor metadata into public HTML. The page renders normally, the beacon runs after load, and only an authenticated admin beacon response can add edit controls.
-
-![Frontend page with authoring enabled for admins](images/screenshots/frontend-page-with-authoring-enabled.png)
-
-![Capell app homepage with frontend authoring controls visible](images/screenshots/capell-app-frontend-authoring-working.png)
+Frontend Authoring gives staff who may edit a page one "Edit this page" button on the rendered frontend without putting editor metadata into public HTML. The page renders normally, the beacon runs after load, and only an authenticated staff beacon response can add the button.
 
 ## Admin Flow
 
 1. The public page is rendered by the active frontend theme and can be served from HTML cache.
-2. The frontend beacon client posts the current URL to `capell-frontend.beacon`.
+2. The frontend beacon client posts the current URL to `capell-frontend.beacon` after the page has loaded.
 3. The beacon resolves the URL to `PageUrl`, checks the authenticated user, and stops unless the user is an admin.
-4. For admins with frontend authoring permission for the resolved page, the beacon returns a small authoring bootstrap script with a selector-based editable region manifest.
-5. The browser decorates the page title, page description target, and content target with edit controls.
-6. Selecting a control opens a signed modal iframe.
-7. The iframe revalidates the signed payload against the current page manifest, renders one Filament field, saves through `UpdateEditableRegionAction`, clears all recorded HTML caches for the edited model, and refreshes the current page.
+4. For staff the beacon returns `staff: true`, plus the editor link when the user may `update` that page. The beacon script then adds one fixed "Edit this page" link, bottom right. Anyone who is not staff gets an empty response, and the script stops asking for the rest of that tab.
+
+There is no editing on the live page. The editable-region contracts below are left over from the earlier in-page editor and are not used by the button.
 
 ## Non-admin Safety
 
@@ -59,12 +54,11 @@ The committed screenshot manifest records the same stack in `composerRequires` s
 
 The screenshot runner should execute browser checks against the installed demo site, not a Blade-only render:
 
-| Scenario                          | Expected result                                                                                                                                              |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Anonymous page load               | Page renders with no authoring DOM, no authoring styles, no authoring scripts, and no authoring console errors.                                              |
-| Non-admin authenticated page load | Beacon returns normal user data only; the DOM remains free of authoring UI and metadata.                                                                     |
-| Admin page load                   | Beacon returns the authoring bootstrap script and the dock appears; with edit mode on, each region whose selector matches the page receives an edit control. |
-| Admin opens editor                | Clicking the page title control opens a same-origin signed iframe with exactly one Filament field.                                                           |
-| Admin saves editor                | The modal closes, the current page refreshes, and cached URLs recorded for the edited model are cleared or queued for warmup.                                |
+| Scenario                          | Expected result                                                                                                 |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Anonymous page load               | Page renders with no authoring DOM, no authoring styles, no authoring scripts, and no authoring console errors. |
+| Non-admin authenticated page load | Beacon returns an empty response; the DOM remains free of authoring UI and metadata.                            |
+| Admin page load                   | Beacon returns the editor link and one button appears bottom right; it opens the page editor.                   |
+| Editor without rights on the page | Beacon returns only `staff: true` and no button appears; the next page is still checked.                        |
 
 At minimum, capture desktop and mobile screenshots for the admin page-load state and keep one network/console proof that non-admin responses did not include authoring metadata.

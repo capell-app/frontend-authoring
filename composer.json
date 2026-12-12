@@ -2,11 +2,11 @@
     "name": "capell-app/frontend-authoring",
     "description": "Edit a Capell page title and main text from the live page, through an editing panel shown only to signed-in staff.",
     "type": "library",
-    "license": "proprietary",
+    "license": "MIT",
     "require": {
         "php": "^8.4",
         "capell-app/admin": "^1.0.66",
-        "capell-app/core": "^1.0.87",
+        "capell-app/core": "^1.0.92",
         "capell-app/frontend": "^1.0.72",
         "capell-app/html-cache": "^1.0",
         "filament/filament": "^5.12.1",

@@ -7,13 +7,16 @@ namespace Capell\FrontendAuthoring\Actions;
 use Capell\Core\Actions\PageSavedAction;
 use Capell\Core\Models\Page;
 use Capell\Core\Models\Translation;
+use Capell\Core\Support\Publishing\PageReviewGuard;
 use Capell\Frontend\Actions\RenderHtmlContentAction;
 use Capell\FrontendAuthoring\Contracts\EditableRegionApprovalWorkflow;
 use Capell\FrontendAuthoring\Data\EditableRegionPayloadData;
 use Capell\FrontendAuthoring\Enums\EditableRegionField;
 use Capell\FrontendAuthoring\Enums\EditableRegionSaveStatus;
 use Capell\FrontendAuthoring\Exceptions\EditableRegionConflictException;
+use Capell\FrontendAuthoring\Exceptions\EditableRegionNeedsPageEditorException;
 use Capell\FrontendAuthoring\Support\EditableRegionFieldVersion;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
@@ -58,7 +61,7 @@ class UpdateEditableRegionAction
 
             $urls = CollectAffectedCachedUrlsAction::run($record);
 
-            if ($this->shouldRequireApproval($record)) {
+            if ($this->shouldRequireApproval($record, $user)) {
                 $approvalOutcome = $this->saveForApproval($record, $payload, $value, $user, $urls);
 
                 return [
@@ -127,6 +130,11 @@ class UpdateEditableRegionAction
                     );
                 },
             );
+        } catch (AuthorizationException) {
+            // The workflow will not take this person's edit (it would leave a
+            // draft they cannot open). Nothing is saved: the whole edit runs in
+            // one transaction. Send them to the page editor, which can stage it.
+            throw new EditableRegionNeedsPageEditorException;
         } catch (LogicException $logicException) {
             // The live revision no longer moves when a draft is created, so a second editor holding
             // the old token reaches the workflow's "already drafted by another workspace" guard.
@@ -163,14 +171,28 @@ class UpdateEditableRegionAction
         }
     }
 
-    private function shouldRequireApproval(Model $record): bool
+    private function shouldRequireApproval(Model $record, AuthenticatableContract $user): bool
     {
+        // Someone whose changes to a page visitors see go to review never writes
+        // its live fields, whatever the package setting: the edit goes through
+        // the approval workflow, and without one it is refused.
+        if ($this->changesNeedReview($record, $user)) {
+            return true;
+        }
+
         if (config('capell-frontend-authoring.workflow.require_approval') !== true) {
             return false;
         }
 
         return array_key_exists('workspace_id', $record->getAttributes())
             || in_array('workspace_id', $record->getFillable(), true);
+    }
+
+    private function changesNeedReview(Model $record, AuthenticatableContract $user): bool
+    {
+        $page = $record instanceof Translation ? $record->translatable : $record;
+
+        return $page instanceof Page && PageReviewGuard::requiresReview($user, $page);
     }
 
     private function applyValue(Model $record, EditableRegionPayloadData $payload, string $value): void
