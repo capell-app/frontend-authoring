@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use Capell\Admin\Providers\AdminServiceProvider as CapellAdminServiceProvider;
-use Capell\BlockLibrary\Providers\BlockLibraryServiceProvider;
 use Capell\Core\Actions\LoadSiteDomainFromUrlAction;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Models\Language;
@@ -29,6 +28,7 @@ use Capell\FrontendAuthoring\Tests\Fixtures\UsesSiteScopedAuthoringSchema;
 use Capell\LayoutBuilder\LayoutBuilderServiceProvider;
 use Capell\LayoutBuilder\Support\LayoutBuilderAdminRegistrar;
 use Capell\Tests\Fixtures\Models\User;
+use Capell\Tests\Support\ManifestProviders;
 use Filament\Panel;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
@@ -55,10 +55,11 @@ beforeEach(function (): void {
     resolve(PackageSurfaceRegistrar::class)->duringPackageInstallation(
         fn (): ServiceProvider => app()->register(CapellAdminServiceProvider::class),
     );
-    CapellCore::forcePackageInstalled(BlockLibraryServiceProvider::$packageName);
-    app()->register(BlockLibraryServiceProvider::class);
     CapellCore::forcePackageInstalled(LayoutBuilderServiceProvider::$packageName);
-    app()->register(LayoutBuilderServiceProvider::class);
+    foreach (ManifestProviders::for('layout-builder') as $provider) {
+        app()->register($provider);
+    }
+
     resolve(InstalledRuntimeLifecycle::class)->refresh(LayoutBuilderServiceProvider::$packageName);
 
     config(['permission.teams' => true, 'capell-frontend-authoring.enabled' => true]);
