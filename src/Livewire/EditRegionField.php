@@ -29,6 +29,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Component as LivewireComponent;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /**
  * @property Schema $form
@@ -50,6 +51,13 @@ class EditRegionField extends LivewireComponent implements HasForms
     public ?array $data = [];
 
     public ?string $savedStatus = null;
+
+    /**
+     * Why the last save was refused (validation, conflict or needs_page_editor), so the editor can say
+     * the edit was not saved. The value stays in the field; this only drives the notice.
+     */
+    #[Locked]
+    public ?string $saveFailure = null;
 
     public function mount(string $payload): void
     {
@@ -94,24 +102,41 @@ class EditRegionField extends LivewireComponent implements HasForms
     private function saveRegion(): void
     {
         $user = $this->authorizeAdmin();
+        $this->saveFailure = null;
 
-        /** @var array{value?: mixed} $state */
-        $state = $this->form->getState();
-        $value = $state['value'] ?? '';
+        try {
+            /** @var array{value?: mixed} $state */
+            $state = $this->form->getState();
+            $value = $state['value'] ?? '';
 
-        if (! is_string($value)) {
-            throw ValidationException::withMessages([
-                'data.value' => __('validation.string', ['attribute' => $this->label]),
-            ]);
+            if (! is_string($value)) {
+                throw ValidationException::withMessages([
+                    'data.value' => __('validation.string', ['attribute' => $this->label]),
+                ]);
+            }
+        } catch (ValidationException $validationException) {
+            $this->saveFailure = 'validation';
+            $this->savedStatus = null;
+
+            throw $validationException;
         }
 
         $region = $this->region($user);
 
         try {
             $result = resolve(UpdateEditableRegionAction::class)->handle($region, $value, $user);
-        } catch (EditableRegionConflictException|EditableRegionNeedsPageEditorException $refused) {
-            $this->addError('data.value', $refused->getMessage());
-            $this->savedStatus = null;
+        } catch (EditableRegionConflictException $editableRegionConflictException) {
+            $this->refuse('conflict', $editableRegionConflictException->getMessage());
+
+            return;
+        } catch (HttpExceptionInterface $httpException) {
+            // A 409 that reaches here is the action saying the edit needs review but no approval
+            // workflow can take it; the person is sent to the page editor, as for a refused review.
+            if (! $httpException instanceof EditableRegionNeedsPageEditorException && $httpException->getStatusCode() !== 409) {
+                throw $httpException;
+            }
+
+            $this->refuse('needs_page_editor', __('capell-frontend-authoring::authoring.needs_page_editor'));
 
             return;
         }
@@ -129,6 +154,13 @@ class EditRegionField extends LivewireComponent implements HasForms
             status: $result['status'],
             redirectUrl: $result['redirect_url'],
         );
+    }
+
+    private function refuse(string $failure, string $message): void
+    {
+        $this->addError('data.value', $message);
+        $this->saveFailure = $failure;
+        $this->savedStatus = null;
     }
 
     private function field(): Component

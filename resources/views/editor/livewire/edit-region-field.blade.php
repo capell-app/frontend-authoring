@@ -1,4 +1,18 @@
 <div class="capell-authoring-editor p-5 sm:p-6">
+    @if ($saveFailure)
+        <div
+            class="capell-authoring-editor__alert"
+            role="alert"
+            data-capell-authoring-save-failed="{{ $saveFailure }}"
+        >
+            @if ($saveFailure === 'validation')
+                {{ __('capell-frontend-authoring::authoring.save_failures.validation') }}
+            @else
+                {{ __('capell-frontend-authoring::authoring.save_failures.not_saved') }}
+            @endif
+        </div>
+    @endif
+
     <form wire:submit="save">
         {{ $this->form }}
 

@@ -9,7 +9,9 @@ use Capell\Core\Models\Site;
 use Capell\Core\Models\SiteDomain;
 use Capell\Core\Models\Translation;
 use Capell\Frontend\Contracts\AdminAccessCheckerInterface;
+use Capell\FrontendAuthoring\Actions\UpdateEditableRegionAction;
 use Capell\FrontendAuthoring\Data\EditableRegionPayloadData;
+use Capell\FrontendAuthoring\Exceptions\EditableRegionNeedsPageEditorException;
 use Capell\FrontendAuthoring\Health\FrontendAuthoringHealthCheck;
 use Capell\FrontendAuthoring\Http\Middleware\PassThroughActivityMiddleware;
 use Capell\FrontendAuthoring\Http\Requests\BeaconRequest;
@@ -20,11 +22,14 @@ use Capell\Tests\Fixtures\Models\User;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
+
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 beforeEach(function (): void {
     Livewire::component('edit-region-field', EditRegionField::class);
@@ -224,6 +229,125 @@ it('shows a translated conflict without discarding the unsaved value', function 
         ->assertNotDispatched('capell-authoring-saved');
 
     expect($translation->fresh()?->title)->toBe('Another editor saved this');
+});
+
+it('tells the editor a refused save did not save, and keeps the edit', function (string $failure, string $banner, string $reason, Closure $provoke): void {
+    // Bug caught: a refused save left the editor with only a faint field error, so it looked as if nothing had happened.
+    bindEditRegionFieldAdminAccess(true);
+    allowEditRegionFieldFrontendAuthoringEdits();
+    actingAs(User::factory()->create());
+
+    $translation = createEditRegionFieldTranslation(['title' => 'Original title']);
+    $component = Livewire::test('edit-region-field', ['payload' => editableRegionFieldPayload($translation, 'title')]);
+
+    $provoke($translation, $component);
+
+    $component
+        ->assertHasErrors('data.value')
+        ->assertSet('saveFailure', $failure)
+        ->assertSeeHtml('data-capell-authoring-save-failed="' . $failure . '"')
+        ->assertSee(__($banner))
+        ->assertSee(__($reason, ['attribute' => 'page title']))
+        ->assertNotDispatched('capell-authoring-saved');
+})->with([
+    'validation error' => ['validation', 'capell-frontend-authoring::authoring.save_failures.validation', 'validation.required', function (Translation $translation, Testable $component): void {
+        $component->set('data.value', '')->call('save');
+    }],
+    'save conflict' => ['conflict', 'capell-frontend-authoring::authoring.save_failures.not_saved', 'capell-frontend-authoring::authoring.edit_conflict', function (Translation $translation, Testable $component): void {
+        $translation->forceFill(['title' => 'Another editor saved this'])->save();
+        $component->set('data.value', 'My unsaved edit')->call('save');
+    }],
+    'no approval workflow (409 from the action)' => ['needs_page_editor', 'capell-frontend-authoring::authoring.save_failures.not_saved', 'capell-frontend-authoring::authoring.needs_page_editor', function (Translation $translation, Testable $component): void {
+        UpdateEditableRegionAction::mock()->shouldReceive('handle')->once()->andThrow(new HttpException(409));
+        $component->set('data.value', 'My unsaved edit')->call('save');
+    }],
+    'review needs the page editor' => ['needs_page_editor', 'capell-frontend-authoring::authoring.save_failures.not_saved', 'capell-frontend-authoring::authoring.needs_page_editor', function (Translation $translation, Testable $component): void {
+        UpdateEditableRegionAction::mock()->shouldReceive('handle')->once()->andThrow(new EditableRegionNeedsPageEditorException);
+        $component->set('data.value', 'My unsaved edit')->call('save');
+    }],
+]);
+
+it('keeps the unsaved value when a save needs the page editor, and does not hide other HTTP errors', function (): void {
+    bindEditRegionFieldAdminAccess(true);
+    allowEditRegionFieldFrontendAuthoringEdits();
+    actingAs(User::factory()->create());
+
+    $translation = createEditRegionFieldTranslation(['title' => 'Original title']);
+    $component = Livewire::test('edit-region-field', ['payload' => editableRegionFieldPayload($translation, 'title')]);
+
+    UpdateEditableRegionAction::mock()->shouldReceive('handle')->once()->andThrow(new HttpException(409));
+    $component->set('data.value', 'My unsaved edit')->call('save')->assertSet('data.value', 'My unsaved edit');
+
+    UpdateEditableRegionAction::mock()->shouldReceive('handle')->once()->andThrow(new HttpException(403));
+    $component->call('save')->assertForbidden();
+});
+
+it('keeps the unsaved value and says who won when a save conflicts', function (): void {
+    bindEditRegionFieldAdminAccess(true);
+    allowEditRegionFieldFrontendAuthoringEdits();
+    actingAs(User::factory()->create());
+
+    $translation = createEditRegionFieldTranslation(['title' => 'Original title']);
+    $component = Livewire::test('edit-region-field', ['payload' => editableRegionFieldPayload($translation, 'title')]);
+    $translation->forceFill(['title' => 'Another editor saved this'])->save();
+
+    $component
+        ->set('data.value', 'My unsaved edit')
+        ->call('save')
+        ->assertSet('data.value', 'My unsaved edit')
+        ->assertSee('Someone else saved this content first.')
+        ->assertSee('Your edit stays here until you close the editor.')
+        ->assertDontSee('Your edit is still here');
+
+    expect($translation->fresh()?->title)->toBe('Another editor saved this');
+});
+
+it('clears the failure notice once a later save works', function (): void {
+    bindEditRegionFieldAdminAccess(true);
+    allowEditRegionFieldFrontendAuthoringEdits();
+    actingAs(User::factory()->create());
+
+    $translation = createEditRegionFieldTranslation(['title' => 'Original title']);
+
+    Livewire::test('edit-region-field', ['payload' => editableRegionFieldPayload($translation, 'title')])
+        ->set('data.value', '')
+        ->call('save')
+        ->assertSet('saveFailure', 'validation')
+        ->set('data.value', 'Fixed title')
+        ->call('save')
+        ->assertSet('saveFailure', null)
+        ->assertSet('savedStatus', 'published')
+        ->assertDontSee(__('capell-frontend-authoring::authoring.save_failures.validation'));
+});
+
+it('puts a failed-request notice and its messages in the editor shell so a 419 or 500 is explained', function (): void {
+    // Bug caught: an expired session or a server error on Save showed nothing in the shell, or Livewire's own unexplained dialog.
+    bindEditRegionFieldAdminAccess(true);
+    allowEditRegionFieldFrontendAuthoringEdits();
+    actingAs(User::factory()->create());
+
+    $signer = resolve(EditableRegionSigner::class);
+    $translation = createEditRegionFieldTranslation();
+    $payload = $signer->decode(editableRegionFieldPayload($translation, 'title'));
+
+    $response = get($signer->signedEditUrl($payload));
+    $response->assertOk();
+    $response->assertElementExists('[data-capell-authoring-save-failure][role="alert"][hidden]');
+
+    preg_match('/data-capell-authoring-save-failure[^>]*data-messages="([^"]*)"/', (string) $response->getContent(), $matches);
+    $messages = json_decode(html_entity_decode($matches[1] ?? ''), true);
+
+    $expected = ['session_expired', 'server_error', 'unreachable', 'forbidden', 'rejected', 'needs_page_editor'];
+
+    expect($messages)->toBeArray()->toHaveKeys($expected);
+    assert(is_array($messages));
+
+    foreach ($expected as $key) {
+        expect($messages[$key])->toBe(__($key === 'needs_page_editor' ? 'capell-frontend-authoring::authoring.needs_page_editor' : 'capell-frontend-authoring::authoring.save_failures.' . $key));
+    }
+
+    expect($messages['server_error'])->toContain('Something went wrong on the server.');
+    expect($messages['session_expired'])->toContain('session expired');
 });
 
 it('loads meta values and uses textarea controls for non-text editable regions', function (): void {

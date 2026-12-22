@@ -82,6 +82,34 @@
             max-width: 880px;
             overflow: hidden;
         }
+        .capell-authoring-editor__alert {
+            background: var(--danger-50, #fef2f2);
+            border: 1px solid var(--danger-200, #fecaca);
+            color: var(--danger-800, #991b1b);
+            font-size: 14px;
+            line-height: 1.5;
+            padding: 12px 20px;
+        }
+
+        html.dark .capell-authoring-editor__alert {
+            background: color-mix(in srgb, var(--danger-500, #ef4444) 15%, transparent);
+            border-color: color-mix(in srgb, var(--danger-500, #ef4444) 40%, transparent);
+            color: var(--danger-300, #fca5a5);
+        }
+
+        .capell-authoring-editor__alert[hidden] {
+            display: none;
+        }
+
+        .capell-authoring-editor__alert--shell {
+            border-radius: 8px;
+            margin: 0 auto 12px;
+            max-width: 880px;
+        }
+
+        .capell-authoring-editor__alert:not(.capell-authoring-editor__alert--shell) {
+            border-width: 0 0 1px;
+        }
         @media(max-width: 640px)
         {
                    .capell-authoring-editor-shell__inner {
@@ -103,6 +131,14 @@
                 <p class="capell-authoring-editor-shell__description">{{ $description }}</p>
             @endif
         </header>
+
+        <div
+            class="capell-authoring-editor__alert capell-authoring-editor__alert--shell"
+            role="alert"
+            hidden
+            data-capell-authoring-save-failure
+            data-messages="{{ json_encode(\Capell\FrontendAuthoring\Support\EditorSaveFailureMessages::all(), JSON_THROW_ON_ERROR) }}"
+        ></div>
 
         <section class="capell-authoring-editor-shell__panel">
             @livewire('capell-frontend-authoring.edit-region-field', ['payload' => $payload])
@@ -146,6 +182,7 @@
             { capture: true },
         );
     </script>
+    @include('capell::editor.save-failures')
     @filamentScripts(withCore: true)
     @livewireScripts
 </body>

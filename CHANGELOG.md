@@ -4,6 +4,7 @@ All notable changes to `capell-app/frontend-authoring` will be documented in thi
 
 ## Unreleased
 
+- The inline editor now says when a save did not go through, and keeps the edit. A validation error or a save conflict shows a notice above the field, and a failed request (an expired session, a server error, no connection, no permission) shows a notice in the editor instead of Livewire's reload prompt. The conflict message now says someone else saved first.
 - Inline editing no longer offers the page content region on block-structured pages, sanitises saved content HTML with the public renderer's policy, leaves the live field revision alone when a save only creates a pending approval, gives the meta description its own `selectors.meta_description` anchor, lets optional fields be cleared, and loads cached URL rows and contributed region records in batches. The `html_policy` config key is removed.
 - Moved Frontend Authoring into the free Foundation tier: the manifest now declares `free` tier, free licence and first-party support, and no paid package is needed to use in-page editing.
 - Made the public beacon session-free for visitors without an existing session cookie, removed the unused CSRF token response, and declared the post-load authoring bridge cache-safe so anonymous HTML cache hits remain viable.

@@ -90,6 +90,7 @@ Frontend Authoring is an **Available** Capell package in the **Capell Essentials
 - `packages/frontend-authoring/resources/views/editor/filament-shell-assets.blade.php`
 - `packages/frontend-authoring/resources/views/editor/livewire/edit-region-field.blade.php`
 - `packages/frontend-authoring/resources/views/editor/region.blade.php`
+- `packages/frontend-authoring/resources/views/editor/save-failures.blade.php`
 
 ### Cache tags
 
