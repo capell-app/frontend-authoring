@@ -46,6 +46,24 @@
         }
     }
 
+    function previewBar() {
+        return document.querySelector('[data-workspace-preview]')
+    }
+
+    // The bar of a workspace preview sits in the same corner: stay above it.
+    function placeEditButton() {
+        const link = document.getElementById('capell-edit-page-button')
+
+        if (!link) {
+            return
+        }
+
+        const bar = previewBar()
+        const space = bar ? bar.offsetHeight + 8 : 0
+
+        link.style.bottom = `calc(max(1rem, env(safe-area-inset-bottom)) + ${space}px)`
+    }
+
     function showEditButton(edit) {
         if (
             !edit ||
@@ -74,9 +92,18 @@
                 'text-decoration:none',
                 'box-shadow:0 4px 12px rgba(0, 0, 0, 0.2)',
             ].join(';')
-            document.body.appendChild(link)
+
+            const bar = previewBar()
+
+            // The button is above the bar, so the Tab key reaches it first.
+            if (bar) {
+                bar.before(link)
+            } else {
+                document.body.appendChild(link)
+            }
         }
 
+        placeEditButton()
         link.href = edit.url
         link.textContent = edit.label
     }
@@ -178,6 +205,8 @@
         window.addEventListener('load', queueBeacon, { once: true })
     }
 
+    // A narrower window can give the bar a second line.
+    window.addEventListener('resize', placeEditButton)
     document.addEventListener('livewire:navigated', queueBeacon)
     document.addEventListener('inertia:navigate', queueBeacon)
 })()

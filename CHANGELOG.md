@@ -4,6 +4,9 @@ All notable changes to `capell-app/frontend-authoring` will be documented in thi
 
 ## Unreleased
 
+- **Edit this page** opens a page built from sections in the visual editor, when Layout Builder is installed and the person may use it. Other pages open in the page form as before.
+- Opening an edit link after your admin session has ended now takes you to sign in. It used to be an error page on a site without a route named `login`.
+- Editing a live article in place needs the publish right, as it does for a page, and keeps a version of the article. Before, anybody who could edit the article could change it there.
 - The inline editor now says when a save did not go through, and keeps the edit. A validation error or a save conflict shows a notice above the field, and a failed request (an expired session, a server error, no connection, no permission) shows a notice in the editor instead of Livewire's reload prompt. The conflict message now says someone else saved first.
 - Inline editing no longer offers the page content region on block-structured pages, sanitises saved content HTML with the public renderer's policy, leaves the live field revision alone when a save only creates a pending approval, gives the meta description its own `selectors.meta_description` anchor, lets optional fields be cleared, and loads cached URL rows and contributed region records in batches. The `html_policy` config key is removed.
 - Moved Frontend Authoring into the free Foundation tier: the manifest now declares `free` tier, free licence and first-party support, and no paid package is needed to use in-page editing.

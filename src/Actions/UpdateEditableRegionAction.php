@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Capell\FrontendAuthoring\Actions;
 
 use Capell\Core\Actions\PageSavedAction;
-use Capell\Core\Models\Page;
+use Capell\Core\Contracts\Pageable;
 use Capell\Core\Models\Translation;
 use Capell\Core\Support\Publishing\PageReviewGuard;
 use Capell\Frontend\Actions\RenderHtmlContentAction;
@@ -166,7 +166,7 @@ class UpdateEditableRegionAction
 
         $page = $record->translatable;
 
-        if ($page instanceof Page) {
+        if ($page instanceof Pageable) {
             PageSavedAction::run($page, ['_inline_edit' => true]);
         }
     }
@@ -192,7 +192,7 @@ class UpdateEditableRegionAction
     {
         $page = $record instanceof Translation ? $record->translatable : $record;
 
-        return $page instanceof Page && PageReviewGuard::requiresReview($user, $page);
+        return $page instanceof Model && PageReviewGuard::requiresReview($user, $page);
     }
 
     private function applyValue(Model $record, EditableRegionPayloadData $payload, string $value): void

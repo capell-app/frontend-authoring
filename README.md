@@ -10,7 +10,7 @@ For the button to appear, open the admin first, signed in, in the same browser a
 
 - **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/frontend-authoring).
 - **Licence:** Published under MIT in `composer.json`.
-- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.66`, `capell-app/core ^1.0.92`, `capell-app/frontend ^1.0.72`, `capell-app/html-cache ^1.0`, `filament/filament ^5.12.1`, `spatie/laravel-package-tools ^1.14`.
+- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.100`, `capell-app/core ^1.0.92`, `capell-app/frontend ^1.0.72`, `capell-app/html-cache ^1.0`, `filament/filament ^5.12.1`, `spatie/laravel-package-tools ^1.14`.
 - **Install:** `composer require capell-app/frontend-authoring`.
 
 ## Quick Start
@@ -28,7 +28,7 @@ Editable-region registries, authorisation and validation Actions, signed URLs, a
 
 ## Limits And Pitfalls
 
-- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.66`, `capell-app/core ^1.0.92`, `capell-app/frontend ^1.0.72`, `capell-app/html-cache ^1.0`.
+- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.100`, `capell-app/core ^1.0.92`, `capell-app/frontend ^1.0.72`, `capell-app/html-cache ^1.0`.
 - Run migrations before opening package resources or public routes.
 - Review middleware, throttling, signatures, and public-output safety in `routes/web.php` before exposing routes.
 - Keep public Blade and cached HTML free of authoring markers, model IDs, permissions, signed editor URLs, and lazy database queries.

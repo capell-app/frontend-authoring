@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Capell\FrontendAuthoring\Actions;
 
+use Capell\Admin\Actions\Pages\ResolvePageEditorProviderAction;
 use Capell\Core\Actions\GetEditPageResourceUrlAction;
 use Capell\Core\Actions\LoadSiteDomainFromUrlAction;
 use Capell\Core\Contracts\Pageable;
+use Capell\Core\Models\Page;
 use Capell\Core\Models\PageUrl;
 use Capell\Core\Models\SiteDomain;
 use Capell\Core\Support\Permissions\PermissionTeamContext;
@@ -79,7 +81,9 @@ final class BuildBeaconResponseAction
             return response()->json(['staff' => true]);
         }
 
-        $editUrl = GetEditPageResourceUrlAction::run($pageable);
+        $editUrl = $pageable instanceof Page
+            ? ResolvePageEditorProviderAction::run($pageable)['url']
+            : GetEditPageResourceUrlAction::run($pageable);
 
         if (! is_string($editUrl) || $editUrl === '') {
             return response()->json(['staff' => true]);

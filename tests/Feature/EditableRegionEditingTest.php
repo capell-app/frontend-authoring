@@ -189,9 +189,12 @@ function editableRegionPageUrl(int $id): PageUrl
     return $pageUrl;
 }
 
-function allowEditableRegionEdits(): void
+function allowEditableRegionEdits(bool $mayPublish = true): void
 {
-    Gate::before(fn (Authenticatable $user, string $ability): ?bool => $ability === 'frontend-authoring.edit' ? true : null);
+    // No page policy is registered in this package's tests, so the right to update stands for the publish right.
+    $abilities = $mayPublish ? ['frontend-authoring.edit', 'update'] : ['frontend-authoring.edit'];
+
+    Gate::before(fn (Authenticatable $user, string $ability): ?bool => in_array($ability, $abilities, true) ? true : null);
 }
 
 it('collects affected cached urls for the edited model record', function (): void {
@@ -576,7 +579,7 @@ it('reports a second editor who saves against an already drafted record as a con
             throw new LogicException('Translation#1 is already shadowed by workspace #3; workspace #4 cannot draft it concurrently.');
         }
     });
-    Gate::before(fn (Authenticatable $user, string $ability): ?bool => $ability === 'frontend-authoring.edit' ? true : null);
+    Gate::before(fn (Authenticatable $user, string $ability): ?bool => in_array($ability, ['frontend-authoring.edit', 'update'], true) ? true : null);
 
     $translation = createEditableRegionTranslation();
     expect(fn (): array => UpdateEditableRegionAction::run(editableRegionPayload($translation, 'title'), 'Second editor', $user))
@@ -624,7 +627,7 @@ it('does not advance the live field revision when a save only creates a pending 
 
     $user = User::factory()->create();
     actingAs($user);
-    Gate::before(fn (Authenticatable $user, string $ability): ?bool => in_array($ability, ['frontend-authoring.edit', 'preview', 'view'], true) ? true : null);
+    Gate::before(fn (Authenticatable $user, string $ability): ?bool => in_array($ability, ['frontend-authoring.edit', 'preview', 'view', 'update'], true) ? true : null);
     Route::get('/workflow-preview-stub', fn (): string => 'preview')->name('capell-frontend.home');
 
     $translation = createEditableRegionTranslation();
@@ -752,7 +755,7 @@ it('saves inline edits into an approval workspace and returns a preview redirect
 
     $user = User::factory()->create();
     actingAs($user);
-    Gate::before(fn (Authenticatable $user, string $ability): ?bool => in_array($ability, ['frontend-authoring.edit', 'preview', 'view'], true) ? true : null);
+    Gate::before(fn (Authenticatable $user, string $ability): ?bool => in_array($ability, ['frontend-authoring.edit', 'preview', 'view', 'update'], true) ? true : null);
     Route::get('/workflow-preview-stub', fn (): string => 'preview')->name('capell-frontend.home');
 
     $translation = createEditableRegionTranslation();
@@ -784,7 +787,7 @@ it('does not dispatch approval state side effects when the inline edit transacti
 
     $user = User::factory()->create();
     actingAs($user);
-    Gate::before(fn (Authenticatable $user, string $ability): ?bool => in_array($ability, ['frontend-authoring.edit', 'preview', 'view'], true) ? true : null);
+    Gate::before(fn (Authenticatable $user, string $ability): ?bool => in_array($ability, ['frontend-authoring.edit', 'preview', 'view', 'update'], true) ? true : null);
     Route::get('/workflow-preview-stub', fn (): string => 'preview')->name('capell-frontend.home');
 
     $translation = createEditableRegionTranslation();
@@ -810,7 +813,7 @@ it('uses the supplied actor for approval workflow ownership and preview metadata
     $ambientUser = User::factory()->create();
     $actor = User::factory()->create();
     actingAs($ambientUser);
-    Gate::before(fn (Authenticatable $user, string $ability): ?bool => in_array($ability, ['frontend-authoring.edit', 'preview', 'view'], true) ? true : null);
+    Gate::before(fn (Authenticatable $user, string $ability): ?bool => in_array($ability, ['frontend-authoring.edit', 'preview', 'view', 'update'], true) ? true : null);
     Route::get('/workflow-preview-stub', fn (): string => 'preview')->name('capell-frontend.home');
 
     $translation = createEditableRegionTranslation();
@@ -1131,7 +1134,7 @@ it('does not record a page revision while an inline edit waits for approval', fu
 
     $user = User::factory()->create();
     actingAs($user);
-    Gate::before(fn (Authenticatable $user, string $ability): ?bool => in_array($ability, ['frontend-authoring.edit', 'preview', 'view'], true) ? true : null);
+    Gate::before(fn (Authenticatable $user, string $ability): ?bool => in_array($ability, ['frontend-authoring.edit', 'preview', 'view', 'update'], true) ? true : null);
     Route::get('/workflow-preview-stub', fn (): string => 'preview')->name('capell-frontend.home');
 
     $translation = createEditableRegionTranslation();
@@ -1166,7 +1169,7 @@ it('sends an inline edit to a page visitors see through approval for someone who
     Page::query()->whereKey($translation->translatable_id)->update(['visible_from' => now()->subDay(), 'visible_until' => null]);
     $user = User::factory()->create();
     actingAs($user);
-    allowEditableRegionEdits();
+    allowEditableRegionEdits(mayPublish: false);
     bindPageReviewStaging();
     app()->instance(EditableRegionApprovalWorkflow::class, new class implements EditableRegionApprovalWorkflow
     {
@@ -1194,7 +1197,7 @@ it('refuses an inline edit to a page visitors see from someone who may not publi
     Page::query()->whereKey($translation->translatable_id)->update(['visible_from' => now()->subDay(), 'visible_until' => null]);
     $user = User::factory()->create();
     actingAs($user);
-    allowEditableRegionEdits();
+    allowEditableRegionEdits(mayPublish: false);
     bindPageReviewStaging();
     app()->offsetUnset(EditableRegionApprovalWorkflow::class);
 
@@ -1211,7 +1214,7 @@ it('sends someone the approval workflow will not take an edit from to the page e
     Page::query()->whereKey($translation->translatable_id)->update(['visible_from' => now()->subDay(), 'visible_until' => null]);
     $user = User::factory()->create();
     actingAs($user);
-    allowEditableRegionEdits();
+    allowEditableRegionEdits(mayPublish: false);
     bindPageReviewStaging();
     ensureEditableRegionWorkflowTables();
     WorkspaceRegistry::reset();

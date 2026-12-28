@@ -18,6 +18,7 @@ use Capell\FrontendAuthoring\Http\Requests\BeaconRequest;
 use Capell\FrontendAuthoring\Livewire\EditRegionField;
 use Capell\FrontendAuthoring\Support\EditableRegionRegistry;
 use Capell\FrontendAuthoring\Support\EditableRegionSigner;
+use Capell\FrontendAuthoring\Tests\Fixtures\EverybodyMayPublishPolicy;
 use Capell\Tests\Fixtures\Models\User;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
@@ -32,6 +33,7 @@ use function Pest\Laravel\getJson;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 beforeEach(function (): void {
+    Gate::policy(Page::class, EverybodyMayPublishPolicy::class);
     Livewire::component('edit-region-field', EditRegionField::class);
 });
 

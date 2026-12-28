@@ -291,7 +291,11 @@ it('authorises signed editor requests and livewire saves in the page site and de
     $own = siteScopedAuthoringPage('editor-own.test');
     $other = siteScopedAuthoringPage('editor-other.test');
     $user = User::factory()->create();
-    $user->assignRoleForSite($own->site, siteScopedAuthoringRole('editor'));
+    $user->assignRoleForSite($own->site, siteScopedAuthoringRole('editor')->givePermissionTo(
+        // The page is live, so its words are changed by somebody who may publish it.
+        Permission::findOrCreate('Update:Page', 'web'),
+        Permission::findOrCreate('Publish:Page', 'web'),
+    ));
     $user->assignRoleForSite($other->site, siteScopedAuthoringRole('administrator', false));
     actingAs($user);
     $signer = resolve(EditableRegionSigner::class);
@@ -356,6 +360,7 @@ it('opens the returned signed edit URLs on an alias domain when the page URL use
                 $user,
             ))->toBeTrue();
         }
+
         get($editUrl)->assertOk();
         expect(resolve(PermissionRegistrar::class)->getPermissionsTeamId())->toBe($previousTeam);
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Capell\FrontendAuthoring\Http\Controllers\BeaconController;
 use Capell\FrontendAuthoring\Http\Controllers\EditRegionController;
 use Capell\FrontendAuthoring\Http\Middleware\ResumeExistingAuthoringSession;
+use Capell\FrontendAuthoring\Http\Middleware\SignOwnerInAtAdmin;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -25,6 +26,6 @@ Route::name('capell-frontend.')
             ->name('beacon');
 
         Route::get('authoring/regions/{payload}', EditRegionController::class)
-            ->middleware(['web', 'auth', 'signed'])
+            ->middleware(['web', SignOwnerInAtAdmin::class, 'auth', 'signed'])
             ->name('authoring.edit');
     });
