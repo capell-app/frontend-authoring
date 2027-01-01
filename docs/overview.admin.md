@@ -4,7 +4,7 @@ Frontend Authoring gives signed-in staff one small **Edit this page** button on 
 
 ## Setup requirements
 
-Install Admin, Core, Frontend, and HTML Cache first. Frontend Authoring has no settings screen. `CAPELL_FRONTEND_AUTHORING` turns the beacon on or off and defaults to true.
+Install Admin, Core and Frontend first. Frontend Authoring has no settings screen. `CAPELL_FRONTEND_AUTHORING` turns the beacon on or off and defaults to true.
 
 The button appears when the signed-in user is an administrator and the page's `update` policy allows them to edit that page. Rights can differ from page to page, so the browser keeps asking on each page while the user is staff.
 

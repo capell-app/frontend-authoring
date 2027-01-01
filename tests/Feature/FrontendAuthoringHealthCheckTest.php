@@ -5,7 +5,6 @@ declare(strict_types=1);
 use Capell\Core\Data\Diagnostics\DoctorCheckResultData;
 use Capell\FrontendAuthoring\Health\FrontendAuthoringHealthCheck;
 use Capell\FrontendAuthoring\Support\CoreBeaconCompatibility;
-use Capell\FrontendAuthoring\Support\EditableRegionSigner;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Route;
@@ -17,7 +16,7 @@ it('reports a compatible capell api version', function (): void {
 it('runs real diagnostics returning check results', function (): void {
     $results = FrontendAuthoringHealthCheck::runDiagnostics();
 
-    expect($results)->toHaveCount(5)
+    expect($results)->not->toBeEmpty()
         ->and($results->every(static fn (mixed $result): bool => $result instanceof DoctorCheckResultData))->toBeTrue();
 });
 
@@ -29,42 +28,12 @@ it('is registered as a critical diagnostics health check', function (): void {
         ->and($manifest['healthChecks'][0]['severity'])->toBe('critical');
 });
 
-it('passes when the route, bindings, configuration, and signing secret are present', function (): void {
+it('passes when the route and the configuration are present', function (): void {
     $check = new FrontendAuthoringHealthCheck;
 
     expect(FrontendAuthoringHealthCheck::passed())->toBeTrue()
         ->and($check->isBeaconRouteRegistered())->toBeTrue()
-        ->and($check->unresolvableBindings())->toBe([])
-        ->and($check->isConfigurationReadable())->toBeTrue()
-        ->and($check->hasSigningSecret())->toBeTrue();
-});
-
-it('fails the signing secret check when no application key is configured', function (): void {
-    Config::set('app.key');
-
-    $check = new FrontendAuthoringHealthCheck;
-
-    expect($check->hasSigningSecret())->toBeFalse()
-        ->and($check->signingSecretCheck()->passed)->toBeFalse()
-        ->and(FrontendAuthoringHealthCheck::passed())->toBeFalse();
-});
-
-it('confirms the authoring service bindings are resolvable', function (): void {
-    $check = new FrontendAuthoringHealthCheck;
-
-    expect($check->unresolvableBindings())->toBe([])
-        ->and($check->serviceBindingsCheck()->passed)->toBeTrue();
-});
-
-it('fails the service bindings check when a required surface cannot resolve', function (): void {
-    app()->instance(EditableRegionSigner::class, new stdClass);
-
-    $check = new FrontendAuthoringHealthCheck;
-
-    expect($check->unresolvableBindings())->toBe([EditableRegionSigner::class])
-        ->and($check->serviceBindingsCheck()->passed)->toBeFalse()
-        ->and($check->serviceBindingsCheck()->message)->toContain(EditableRegionSigner::class)
-        ->and(FrontendAuthoringHealthCheck::passed())->toBeFalse();
+        ->and($check->isConfigurationReadable())->toBeTrue();
 });
 
 it('fails the configuration check when the enabled flag is not readable', function (): void {
@@ -102,7 +71,7 @@ it('fails the beacon route check when the package route is unavailable', functio
     }
 });
 
-it('reports why the editing dock is switched off instead of staying silent', function (): void {
+it('reports why the button is switched off instead of staying silent', function (): void {
     $check = new FrontendAuthoringHealthCheck;
     $passed = $check->frontendHookCheck();
     $failed = $check->frontendHookResult(CoreBeaconCompatibility::INLINE_BEACON);

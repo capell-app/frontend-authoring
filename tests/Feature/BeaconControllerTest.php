@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Capell\Admin\Actions\Pages\ResolvePageEditorProviderAction;
+use Capell\Admin\Actions\Users\ResolveAdminLocaleForUserAction;
 use Capell\Core\Actions\GetEditPageResourceUrlAction;
 use Capell\Core\Models\Language;
 use Capell\Core\Models\Page;
@@ -151,11 +152,34 @@ it('takes the address behind Edit this page from the one place that knows which 
         /** @return array{url: string, edited: bool} */
         public function handle(Page $page): array
         {
-            return ['url' => 'https://example.com/admin/visual-editor', 'edited' => false];
+            return ['url' => 'https://example.com/admin/page-details', 'edited' => false];
         }
     });
 
-    expect(postSameOriginBeacon($page->pageUrl->full_url)->assertOk()->json('edit.url'))->toBe('https://example.com/admin/visual-editor');
+    expect(postSameOriginBeacon($page->pageUrl->full_url)->assertOk()->json('edit.url'))->toBe('https://example.com/admin/page-details');
+});
+
+it('names the button in the language the person chose for the admin', function (): void {
+    actingAs(User::factory()->create(['name' => 'Test User']));
+    fakeAdminAccessChecker();
+    allowFrontendAuthoringEditsForBeaconTests();
+
+    $site = Site::factory()->create();
+    $language = Language::factory()->create();
+    SiteDomain::factory()->for($site)->for($language)->create();
+    $page = Page::factory()->site($site)->create();
+    PageUrl::factory()->for($site)->for($language)->page($page)->create();
+
+    // The action is final, so a stand-in takes its place in the container.
+    app()->instance(ResolveAdminLocaleForUserAction::class, new class
+    {
+        public function handle(): string
+        {
+            return 'de';
+        }
+    });
+
+    expect(postSameOriginBeacon($page->pageUrl->full_url)->assertOk()->json('edit.label'))->toBe('Diese Seite bearbeiten');
 });
 
 it('tells staff who cannot edit that page to keep asking but gives them no button', function (): void {

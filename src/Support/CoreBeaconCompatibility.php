@@ -22,7 +22,7 @@ final class CoreBeaconCompatibility
 
     /**
      * Why the beacon hook cannot be registered, or null when it can. The reason is surfaced by the
-     * health check and the boot log so a disabled dock is never silent.
+     * health check and the boot log so a missing button is never silent.
      */
     public static function incompatibility(): ?string
     {

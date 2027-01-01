@@ -4,29 +4,18 @@ declare(strict_types=1);
 
 namespace Capell\FrontendAuthoring\Providers;
 
-use Capell\Core\Models\PageUrl;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
 use Capell\Core\Support\Packages\RouteGroupIsolation;
 use Capell\FrontendAuthoring\Contracts\AuthoringMarkerEligibility;
-use Capell\FrontendAuthoring\Data\EditableRegionPayloadData;
 use Capell\FrontendAuthoring\Http\Middleware\PassThroughActivityMiddleware;
 use Capell\FrontendAuthoring\Listeners\ForgetAuthoringMarkerOnLogout;
-use Capell\FrontendAuthoring\Livewire\EditRegionField;
 use Capell\FrontendAuthoring\Support\AuthoringMarker;
 use Capell\FrontendAuthoring\Support\DefaultAuthoringMarkerEligibility;
-use Capell\FrontendAuthoring\Support\EditableRegionRegistry;
-use Capell\FrontendAuthoring\Support\EditableRegionSigner;
-use Capell\FrontendAuthoring\Support\EditorSurfaceRegistry;
-use Capell\FrontendAuthoring\Support\EditorSurfaces\FieldEditorSurface;
-use Capell\FrontendAuthoring\Support\EditorSurfaces\MediaEditorSurface;
 use Illuminate\Auth\Events\Logout;
-use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
-use Livewire\Livewire;
 use Override;
 use Spatie\LaravelPackageTools\Package;
 
@@ -64,16 +53,6 @@ final class FrontendAuthoringServiceProvider extends AbstractPackageServiceProvi
         if (! $this->app->bound(AuthoringMarkerEligibility::class)) {
             $this->app->singleton(AuthoringMarkerEligibility::class, DefaultAuthoringMarkerEligibility::class);
         }
-
-        $this->app->scoped(EditableRegionRegistry::class, fn (): EditableRegionRegistry => new EditableRegionRegistry);
-        $this->app->singleton(EditableRegionSigner::class, fn (): EditableRegionSigner => new EditableRegionSigner);
-        $this->app->singleton(EditorSurfaceRegistry::class, function (): EditorSurfaceRegistry {
-            $registry = new EditorSurfaceRegistry;
-            $registry->register(new FieldEditorSurface);
-            $registry->register(new MediaEditorSurface);
-
-            return $registry;
-        });
     }
 
     #[Override]
@@ -82,10 +61,8 @@ final class FrontendAuthoringServiceProvider extends AbstractPackageServiceProvi
         $this->loadTranslationsFrom(__DIR__ . '/../../resources/lang', 'capell-frontend-authoring');
         $this->loadViewsFrom(__DIR__ . '/../../resources/views', 'capell');
         $this->registerFallbackMiddlewareAliases();
-        $this->registerAuthorizationGates();
         Event::listen(Logout::class, ForgetAuthoringMarkerOnLogout::class);
 
-        Livewire::component('capell-frontend-authoring.edit-region-field', EditRegionField::class);
         RouteGroupIsolation::run($this->app->make(Router::class), function (): void {
             $this->loadRoutesFrom(__DIR__ . '/../../routes/web.php');
         });
@@ -109,21 +86,5 @@ final class FrontendAuthoringServiceProvider extends AbstractPackageServiceProvi
         }
 
         Route::aliasMiddleware('frontend.activity', PassThroughActivityMiddleware::class);
-    }
-
-    private function registerAuthorizationGates(): void
-    {
-        if (Gate::has('frontend-authoring.edit')) {
-            return;
-        }
-
-        Gate::define(
-            'frontend-authoring.edit',
-            static fn (
-                AuthenticatableContract $user,
-                ?PageUrl $pageUrl = null,
-                ?EditableRegionPayloadData $payload = null,
-            ): bool => false,
-        );
     }
 }

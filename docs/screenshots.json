@@ -22,17 +22,6 @@
                 "no capell-authoring DOM",
                 "no edit_url, recordKey, model, field path, selector, label, or signed URL in the response or DOM"
             ]
-        },
-        {
-            "id": "admin-can-open-single-field-editor",
-            "entry": "frontend-page-with-authoring-enabled",
-            "actor": "admin",
-            "assertions": [
-                "beacon returns an authoring bootstrap script",
-                "page title edit control appears after the beacon runs",
-                "clicking the control opens a same-origin signed iframe",
-                "iframe renders exactly one Filament field"
-            ]
         }
     ],
     "entries": [
@@ -47,7 +36,7 @@
             "url": "/",
             "waitFor": "#capell-edit-page-button",
             "required": true,
-            "docsPage": "packages/frontend-authoring/docs/in-page-editing.md",
+            "docsPage": "packages/frontend-authoring/docs/overview.md",
             "output": "packages/frontend-authoring/docs/screenshots/frontend-page-with-authoring-enabled.png",
             "notes": "Capture the normal cached homepage for a signed-in admin who can edit it: one Edit this page button, bottom right, and nothing else added to the page.",
             "useCase": "A signed-in editor opens a public page and uses the Edit this page button to reach the page editor.",
@@ -66,7 +55,7 @@
             "url": "/settings",
             "waitFor": "body",
             "required": false,
-            "docsPage": "packages/frontend-authoring/docs/in-page-editing.md",
+            "docsPage": "packages/frontend-authoring/docs/overview.md",
             "notes": "Optional Beta evidence target. The current file is a generic Settings capture rather than proof of the beacon request; replace it with an independently captured network trace before using it as release evidence. Capture this same admin surface with the fully collapsible sidebar opened.",
             "useCase": "A developer verifies the beacon request returns authoring data only for authenticated admins.",
             "screenshotPath": "packages/frontend-authoring/docs/screenshots/frontend-authoring-admin-sidebar-menu-open.png",
@@ -80,6 +69,48 @@
                     "selector": ".fi-sidebar.fi-sidebar-open"
                 }
             ]
+        },
+        {
+            "id": "frontend-authoring-close-up",
+            "title": "Close-up of the edit button on a public page.",
+            "package": "frontend-authoring",
+            "surface": "frontend",
+            "targetType": "frontend-url",
+            "target": "/",
+            "url": "/",
+            "required": true,
+            "user": "admin",
+            "waitFor": "#capell-edit-page-button",
+            "interactions": [],
+            "requiredViewport": {
+                "width": 600,
+                "height": 780
+            },
+            "colorSchemes": ["light"],
+            "closeUp": {
+                "selector": "#capell-edit-page-button",
+                "width": 600,
+                "height": 760,
+                "frame": {
+                    "ground": "teal",
+                    "part": {
+                        "x": 0,
+                        "y": 440,
+                        "width": 600,
+                        "height": 318
+                    },
+                    "focus": {
+                        "x": 465,
+                        "y": 704,
+                        "width": 122,
+                        "height": 48
+                    },
+                    "zoom": 1.6
+                }
+            },
+            "useCase": "Someone choosing an extension sees the edit button on a public page, large enough to read on a phone.",
+            "notes": "Leads the Marketplace gallery. The crop is 16:10; keep the whole subject inside it.",
+            "screenshotPath": "packages/frontend-authoring/docs/screenshots/frontend-authoring-close-up.webp"
         }
     ]
 }

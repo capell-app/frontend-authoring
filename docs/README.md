@@ -1,6 +1,6 @@
 # Frontend Authoring Docs
 
-Frontend Authoring owns the admin beacon, in-page edit manifest, signed edit routes, and cache-aware field saves.
+Frontend Authoring adds one **Edit this page** button to the public site for signed-in staff. It opens the page in the admin.
 
 Start at the [package README](../README.md) when deciding whether to install this package. Use the docs below for setup, extension, debugging, and verification details.
 
@@ -8,10 +8,8 @@ Start at the [package README](../README.md) when deciding whether to install thi
 
 | Doc                                                             | Use it for                                                                         |
 | --------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| [Admin Guide](admin-guide.md)                                   | Configure and use safe in-page authoring.                                          |
+| [Admin Guide](admin-guide.md)                                   | Open a page from the live site, and switch the button off.                         |
 | [Credits And Acknowledgements](credits-and-acknowledgements.md) | Upstream services, dependencies, and acknowledgements.                             |
-| [Editable Regions](editable-regions.md)                         | Focused package workflow, setup, troubleshooting, or implementation details.       |
-| [In Page Editing](in-page-editing.md)                           | Focused package workflow, setup, troubleshooting, or implementation details.       |
 | [Overview](overview.md)                                         | Package boundary, runtime surfaces, install notes, and first troubleshooting path. |
 
 ## Next

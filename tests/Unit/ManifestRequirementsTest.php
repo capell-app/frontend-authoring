@@ -27,6 +27,17 @@ describe('frontend authoring capell.json manifest', function (): void {
         }
     });
 
+    it('offers no editing on the live page, which this extension does not have', function () use ($authoringManifest): void {
+        $manifest = $authoringManifest();
+        $listing = json_encode([$manifest['description'], $manifest['marketplace']], JSON_THROW_ON_ERROR)
+            . File::get(__DIR__ . '/../../composer.json');
+
+        expect($listing)->toContain('Edit this page')
+            ->not->toContain('pop-up editor')
+            ->not->toContain('editing panel')
+            ->not->toContain('save in place');
+    });
+
     it('requires the Capell packages it depends on directly', function () use ($authoringManifest): void {
         $manifest = $authoringManifest();
 
@@ -35,13 +46,11 @@ describe('frontend authoring capell.json manifest', function (): void {
             ->and($manifest['dependencies']['requires'])->toContain('capell-app/frontend');
     });
 
-    it('declares the persisted field revision schema used for edit conflict detection', function () use ($authoringManifest): void {
+    it('ships its migration and needs no table of its own', function () use ($authoringManifest): void {
         $manifest = $authoringManifest();
 
         expect(data_get($manifest, 'database.migrations'))->toBeTrue()
-            ->and(data_get($manifest, 'database.requiredTables'))->toBe([
-                'frontend_authoring_field_revisions',
-            ]);
+            ->and(data_get($manifest, 'database.requiredTables'))->toBe([]);
     });
 
     it('requires the full frontend stack for screenshot browser runs', function () use ($screenshotManifest): void {
@@ -61,12 +70,11 @@ describe('frontend authoring capell.json manifest', function (): void {
             ->and($manifest['composerRequires'])->not->toContain('pboivin/filament-peek');
     });
 
-    it('declares browser tests for public safety and admin editing', function () use ($screenshotManifest): void {
+    it('declares a browser test for public safety', function () use ($screenshotManifest): void {
         $manifest = $screenshotManifest();
         $browserTestIds = capell_test_collect($manifest['browserTests'] ?? [])->pluck('id')->all();
 
-        expect($browserTestIds)->toContain('anonymous-users-receive-no-authoring-surface')
-            ->and($browserTestIds)->toContain('admin-can-open-single-field-editor');
+        expect($browserTestIds)->toContain('anonymous-users-receive-no-authoring-surface');
     });
 
     it('declares the shipped frontend routes as explicit route contributions', function () use ($authoringManifest): void {
@@ -77,7 +85,6 @@ describe('frontend authoring capell.json manifest', function (): void {
             'class' => FrontendAuthoringRoutesContribution::class,
             'routeNames' => [
                 'capell-frontend.beacon',
-                'capell-frontend.authoring.edit',
             ],
         ])
             ->and(data_get($manifest, 'contributionTraceability.deferredContributions'))->toBe([])
@@ -90,43 +97,25 @@ describe('frontend authoring capell.json manifest', function (): void {
 
         throw_unless(is_array($publicSurface), RuntimeException::class, 'Expected frontend authoring public surface metadata array.');
 
-        expect($publicSurface['routeNames'] ?? null)->toBe([
-            'GET /authoring/regions/{payload} (capell-frontend.authoring.edit)',
-            'POST /beacon (capell-frontend.beacon)',
-        ])
-            ->and($publicSurface['auth'] ?? null)->toBe('mixed')
+        expect($publicSurface['routeNames'] ?? null)->toBe(['POST /beacon (capell-frontend.beacon)'])
             ->and($publicSurface['csrfExemptRoutes'] ?? null)->toBe(['POST /beacon (capell-frontend.beacon)'])
-            ->and($publicSurface['signedRoutes'] ?? null)->toBe(['GET /authoring/regions/{payload} (capell-frontend.authoring.edit)'])
+            ->and($publicSurface['signedRoutes'] ?? null)->toBe([])
             ->and($publicSurface['throttledRoutes'] ?? null)->toBe(['POST /beacon (capell-frontend.beacon)']);
 
         $beaconRoute = Route::getRoutes()->getByName('capell-frontend.beacon');
-        $editRoute = Route::getRoutes()->getByName('capell-frontend.authoring.edit');
 
         expect($beaconRoute)->toBeInstanceOf(LaravelRoute::class)
             ->and($beaconRoute?->methods())->toContain('POST')
             ->and($beaconRoute?->gatherMiddleware())->toContain('frontend.activity')
             ->and($beaconRoute?->gatherMiddleware())->toContain('throttle:60,1')
-            ->and($editRoute)->toBeInstanceOf(LaravelRoute::class)
-            ->and($editRoute?->methods())->toContain('GET')
-            ->and($editRoute?->gatherMiddleware())->toContain('auth')
-            ->and($editRoute?->gatherMiddleware())->toContain('signed');
+            ->and(Route::has('capell-frontend.authoring.edit'))->toBeFalse();
     });
 
     it('declares its post-load beacon as compatible with anonymous html caching', function () use ($authoringManifest): void {
         $manifest = $authoringManifest();
 
         expect(data_get($manifest, 'performance.cacheSafety.cacheable'))->toBeTrue()
-            ->and(data_get($manifest, 'capabilities'))->toBe(['authoring-surface', 'beacon'])
-            ->and(data_get($manifest, 'capabilities'))->not->toContain('cache-blocking')
-            ->and(data_get($manifest, 'performance.cacheSafety.invalidationSources'))->toContain([
-                'model' => 'Capell\\Core\\Models\\Page',
-                'events' => ['saved', 'deleted'],
-            ]);
-    });
-
-    it('does not describe its persisted editing workflow as preview only', function () use ($authoringManifest): void {
-        $manifest = $authoringManifest();
-
-        expect(data_get($manifest, 'capabilities'))->not->toContain('preview-only');
+            ->and(data_get($manifest, 'capabilities'))->toBe(['beacon'])
+            ->and(data_get($manifest, 'capabilities'))->not->toContain('cache-blocking');
     });
 });

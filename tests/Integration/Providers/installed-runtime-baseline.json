@@ -4,12 +4,12 @@
     "scenarios": {
         "default": {
             "source": {
-                "ref": "HEAD",
-                "commit": "ec6ddabd8da78eac1db8dbd630418e46eabd3278",
+                "ref": "25a72546cd372df723cf57a7026674e89487e820",
+                "commit": "25a72546cd372df723cf57a7026674e89487e820",
                 "providers": {
                     "Providers/AdminServiceProvider.php": "fdef3f46a10b135dbab0011ffd96dd9230ba4d9431a0d3b9b684299585428290",
-                    "Providers/FrontendAuthoringServiceProvider.php": "4bff9e03e32a96772b78f12f63e06da228a675b4b63d33903d0a8fc13fb3b62d",
-                    "Providers/FrontendServiceProvider.php": "f684f37fead480360a52b6cbcc4f0977ed31c8b97ed2da0a1fad69a40a60c34b",
+                    "Providers/FrontendAuthoringServiceProvider.php": "efe7e5c26ac2bd32f4c1e2e95961d233c03bee2d7f4eed24a06157831a40441c",
+                    "Providers/FrontendServiceProvider.php": "4a7d095e1ccb2a94a67f2eee7ec427f46d506beb85971ec31f402546516a5a07",
                     "Providers/MigrationMetadataServiceProvider.php": "e8fd0969332cfaa786ff9a2b085b4385af092e60dba68863317095a35f3704e5"
                 },
                 "configure": null
@@ -27,52 +27,16 @@
                             }
                         ],
                         "shared": true
-                    },
-                    "Capell\\FrontendAuthoring\\Support\\EditableRegionRegistry": {
-                        "concrete": [
-                            "<package>/src/Providers/FrontendAuthoringServiceProvider.php",
-                            "Capell\\FrontendAuthoring\\Providers\\FrontendAuthoringServiceProvider():Capell\\FrontendAuthoring\\Support\\EditableRegionRegistry bound=Capell\\FrontendAuthoring\\Providers\\FrontendAuthoringServiceProvider source=63e6cd2ec9209e3964fd63ed63e2e379",
-                            []
-                        ],
-                        "shared": true
-                    },
-                    "Capell\\FrontendAuthoring\\Support\\EditableRegionSigner": {
-                        "concrete": [
-                            "<package>/src/Providers/FrontendAuthoringServiceProvider.php",
-                            "Capell\\FrontendAuthoring\\Providers\\FrontendAuthoringServiceProvider():Capell\\FrontendAuthoring\\Support\\EditableRegionSigner bound=Capell\\FrontendAuthoring\\Providers\\FrontendAuthoringServiceProvider source=b1f45450946b305307887f62366472f9",
-                            []
-                        ],
-                        "shared": true
-                    },
-                    "Capell\\FrontendAuthoring\\Support\\EditorSurfaceRegistry": {
-                        "concrete": [
-                            "<package>/src/Providers/FrontendAuthoringServiceProvider.php",
-                            "Capell\\FrontendAuthoring\\Providers\\FrontendAuthoringServiceProvider():Capell\\FrontendAuthoring\\Support\\EditorSurfaceRegistry bound=Capell\\FrontendAuthoring\\Providers\\FrontendAuthoringServiceProvider source=d127e55279294cb11216ee2b3c0f1063",
-                            []
-                        ],
-                        "shared": true
                     }
                 },
                 "config-defaults": {
                     "capell-frontend-authoring.php": {
-                        "enabled": true,
-                        "selectors.meta_description": null,
-                        "selectors.page_content": "#main .content-component:first-of-type",
-                        "selectors.page_title": "#main h1:first-of-type",
-                        "workflow.require_approval": false,
-                        "workflow.workspace_name": "Inline editor changes"
+                        "enabled": true
                     }
                 },
                 "config-keys": [
                     "capell-frontend-authoring",
-                    "capell-frontend-authoring.enabled",
-                    "capell-frontend-authoring.selectors",
-                    "capell-frontend-authoring.selectors.meta_description",
-                    "capell-frontend-authoring.selectors.page_content",
-                    "capell-frontend-authoring.selectors.page_title",
-                    "capell-frontend-authoring.workflow",
-                    "capell-frontend-authoring.workflow.require_approval",
-                    "capell-frontend-authoring.workflow.workspace_name"
+                    "capell-frontend-authoring.enabled"
                 ],
                 "config-values": {
                     "app.providers": [
@@ -104,13 +68,6 @@
                         }
                     ]
                 ],
-                "gates": {
-                    "frontend-authoring.edit": [
-                        "<package>/src/Providers/FrontendAuthoringServiceProvider.php",
-                        "static Capell\\FrontendAuthoring\\Providers\\FrontendAuthoringServiceProvider(Illuminate\\Contracts\\Auth\\Authenticatable $user, ?Capell\\Core\\Models\\PageUrl $pageUrl, ?Capell\\FrontendAuthoring\\Data\\EditableRegionPayloadData $payload):bool source=9fc7013becb3400e2c8557a33ea3dbe8",
-                        []
-                    ]
-                },
                 "listeners": {
                     "Illuminate\\Auth\\Events\\Logout": [
                         "Capell\\FrontendAuthoring\\Listeners\\ForgetAuthoringMarkerOnLogout"
@@ -133,11 +90,6 @@
                         }
                     ]
                 },
-                "livewire": {
-                    "classComponents": {
-                        "capell-frontend-authoring.edit-region-field": "Capell\\FrontendAuthoring\\Livewire\\EditRegionField"
-                    }
-                },
                 "manifest-health": [
                     [
                         "frontend-authoring.package-health",
@@ -158,7 +110,7 @@
                     "groups": {
                         "capell-frontend": [
                             {
-                                "after": "frontend.no_session_cookies_on_cache",
+                                "after": "frontend.language_detect",
                                 "before": "web",
                                 "entry": "Capell\\FrontendAuthoring\\Http\\Middleware\\InjectAuthorisedBeacon"
                             }
@@ -225,22 +177,6 @@
                             ]
                         }
                     },
-                    "Capell\\FrontendAuthoring\\Support\\EditorSurfaceRegistry": {
-                        "surfaces": {
-                            "field": [
-                                "Capell\\FrontendAuthoring\\Support\\EditorSurfaces\\FieldEditorSurface",
-                                []
-                            ],
-                            "layout-builder": [
-                                "Capell\\LayoutBuilder\\Bridges\\FrontendAuthoring\\LayoutBuilderEditorSurface",
-                                []
-                            ],
-                            "media": [
-                                "Capell\\FrontendAuthoring\\Support\\EditorSurfaces\\MediaEditorSurface",
-                                []
-                            ]
-                        }
-                    },
                     "Capell\\Frontend\\Support\\Render\\RenderHookRegistry": {
                         "contributedKeys": {
                             "bodyEnd:capell-app/frontend-authoring:frontend-authoring-beacon": true
@@ -291,24 +227,6 @@
                         "Capell\\FrontendAuthoring\\Http\\Controllers\\BeaconController",
                         {
                             "as": "capell-frontend.beacon",
-                            "domain": null,
-                            "prefix": "",
-                            "where": []
-                        }
-                    ],
-                    [
-                        "capell-frontend.authoring.edit",
-                        "authoring/regions/{payload}",
-                        ["GET", "HEAD"],
-                        [
-                            "web",
-                            "Capell\\FrontendAuthoring\\Http\\Middleware\\SignOwnerInAtAdmin",
-                            "auth",
-                            "signed"
-                        ],
-                        "Capell\\FrontendAuthoring\\Http\\Controllers\\EditRegionController",
-                        {
-                            "as": "capell-frontend.authoring.edit",
                             "domain": null,
                             "prefix": "",
                             "where": []
@@ -409,52 +327,16 @@
                             }
                         ],
                         "shared": true
-                    },
-                    "Capell\\FrontendAuthoring\\Support\\EditableRegionRegistry": {
-                        "concrete": [
-                            "<package>/src/Providers/FrontendAuthoringServiceProvider.php",
-                            "Capell\\FrontendAuthoring\\Providers\\FrontendAuthoringServiceProvider():Capell\\FrontendAuthoring\\Support\\EditableRegionRegistry bound=Capell\\FrontendAuthoring\\Providers\\FrontendAuthoringServiceProvider source=63e6cd2ec9209e3964fd63ed63e2e379",
-                            []
-                        ],
-                        "shared": true
-                    },
-                    "Capell\\FrontendAuthoring\\Support\\EditableRegionSigner": {
-                        "concrete": [
-                            "<package>/src/Providers/FrontendAuthoringServiceProvider.php",
-                            "Capell\\FrontendAuthoring\\Providers\\FrontendAuthoringServiceProvider():Capell\\FrontendAuthoring\\Support\\EditableRegionSigner bound=Capell\\FrontendAuthoring\\Providers\\FrontendAuthoringServiceProvider source=b1f45450946b305307887f62366472f9",
-                            []
-                        ],
-                        "shared": true
-                    },
-                    "Capell\\FrontendAuthoring\\Support\\EditorSurfaceRegistry": {
-                        "concrete": [
-                            "<package>/src/Providers/FrontendAuthoringServiceProvider.php",
-                            "Capell\\FrontendAuthoring\\Providers\\FrontendAuthoringServiceProvider():Capell\\FrontendAuthoring\\Support\\EditorSurfaceRegistry bound=Capell\\FrontendAuthoring\\Providers\\FrontendAuthoringServiceProvider source=d127e55279294cb11216ee2b3c0f1063",
-                            []
-                        ],
-                        "shared": true
                     }
                 },
                 "config-defaults": {
                     "capell-frontend-authoring.php": {
-                        "enabled": true,
-                        "selectors.meta_description": null,
-                        "selectors.page_content": "#main .content-component:first-of-type",
-                        "selectors.page_title": "#main h1:first-of-type",
-                        "workflow.require_approval": false,
-                        "workflow.workspace_name": "Inline editor changes"
+                        "enabled": true
                     }
                 },
                 "config-keys": [
                     "capell-frontend-authoring",
-                    "capell-frontend-authoring.enabled",
-                    "capell-frontend-authoring.selectors",
-                    "capell-frontend-authoring.selectors.meta_description",
-                    "capell-frontend-authoring.selectors.page_content",
-                    "capell-frontend-authoring.selectors.page_title",
-                    "capell-frontend-authoring.workflow",
-                    "capell-frontend-authoring.workflow.require_approval",
-                    "capell-frontend-authoring.workflow.workspace_name"
+                    "capell-frontend-authoring.enabled"
                 ],
                 "config-values": {
                     "app.providers": [
@@ -474,22 +356,6 @@
                                         "2026_09_25_000001_create_frontend_authoring_field_revisions_table": "frontend_authoring_field_revisions"
                                     }
                                 }
-                            ]
-                        }
-                    },
-                    "Capell\\FrontendAuthoring\\Support\\EditorSurfaceRegistry": {
-                        "surfaces": {
-                            "field": [
-                                "Capell\\FrontendAuthoring\\Support\\EditorSurfaces\\FieldEditorSurface",
-                                []
-                            ],
-                            "layout-builder": [
-                                "Capell\\LayoutBuilder\\Bridges\\FrontendAuthoring\\LayoutBuilderEditorSurface",
-                                []
-                            ],
-                            "media": [
-                                "Capell\\FrontendAuthoring\\Support\\EditorSurfaces\\MediaEditorSurface",
-                                []
                             ]
                         }
                     }

@@ -31,7 +31,7 @@ final class FrontendServiceProvider extends ServiceProvider
         $incompatibility = CoreBeaconCompatibility::incompatibility();
 
         if ($incompatibility !== null) {
-            Log::warning('Frontend Authoring is not attached to the public pages, so the editing dock is off.', ['reason' => $incompatibility]);
+            Log::warning('Frontend Authoring is not attached to the public pages, so the Edit this page button is off.', ['reason' => $incompatibility]);
 
             return;
         }

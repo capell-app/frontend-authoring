@@ -4,6 +4,14 @@ All notable changes to `capell-app/frontend-authoring` will be documented in thi
 
 ## Unreleased
 
+- **Edit this page** opens the details of the page. The visual editor is one button further, for a page built from sections.
+- The title is not offered for editing on the page where its big heading is formatted, because visitors would go on reading the old words. An editor that is already open says to change both in the page form. Every other page is edited as before.
+- The editor on the live page is gone from the code as well. Its button went on 10 December, and nobody could open it since. What is left is **Edit this page**, which opens the page in the admin. With the editor go the permission `frontend-authoring.edit`, the settings `selectors` and `workflow`, the address `/authoring/regions/...` and the contracts for editable regions. The table `frontend_authoring_field_revisions` stays for now; nothing reads it.
+- HTML Cache is no longer needed for this extension.
+- Diagnostics no longer reports faults of the editor that was taken out.
+- **Edit this page** comes back on the next page after a server fault. One fault used to hide it until the tab was closed.
+- **Edit this page** is written in the language the person chose for the admin. It followed the language of the application.
+- The Marketplace listing describes the one **Edit this page** button. It still promised a pop-up editor on the live page.
 - **Edit this page** opens a page built from sections in the visual editor, when Layout Builder is installed and the person may use it. Other pages open in the page form as before.
 - Opening an edit link after your admin session has ended now takes you to sign in. It used to be an error page on a site without a route named `login`.
 - Editing a live article in place needs the publish right, as it does for a page, and keeps a version of the article. Before, anybody who could edit the article could change it there.

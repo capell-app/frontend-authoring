@@ -1,7 +1,7 @@
-# Capell Frontend Authoring Frontend authoring bridge, beacon, and in-page
-editing. - Composer: `capell-app/frontend-authoring` - Keep authoring metadata
-out of Blade, theme output, cached HTML, and public assets. - Return editable
-regions only from an authenticated admin beacon response after page load. -
-Non-admin users must receive no authoring HTML, JavaScript, selectors, model
-IDs, field paths, or signed URLs. - Clear all URLs recorded in
-`cached_model_urls` when an edited model is saved.
+# Capell Frontend Authoring One Edit this page button on the public site for
+signed-in staff. - Composer: `capell-app/frontend-authoring` - Keep authoring
+metadata out of Blade, theme output, cached HTML, and public assets. - The
+button comes only from an authenticated beacon response after page load. -
+People who are not staff receive no authoring HTML, JavaScript, model IDs or
+links. - There is no editing on the live page: changes are made and saved in the
+admin.

@@ -10,7 +10,7 @@ For the button to appear, open the admin first, signed in, in the same browser a
 
 - **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/frontend-authoring).
 - **Licence:** Published under MIT in `composer.json`.
-- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.100`, `capell-app/core ^1.0.92`, `capell-app/frontend ^1.0.72`, `capell-app/html-cache ^1.0`, `filament/filament ^5.12.1`, `spatie/laravel-package-tools ^1.14`.
+- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.100`, `capell-app/core ^1.0.92`, `capell-app/frontend ^1.0.72`, `filament/filament ^5.12.1`, `spatie/laravel-package-tools ^1.14`.
 - **Install:** `composer require capell-app/frontend-authoring`.
 
 ## Quick Start
@@ -20,7 +20,7 @@ For the button to appear, open the admin first, signed in, in the same browser a
 
 ## For Developers
 
-Editable-region registries, authorisation and validation Actions, signed URLs, and targeted cache invalidation keep editing behaviour outside public rendering and cached HTML.
+The button is asked for after the page has loaded, so public pages and stored copies hold nothing about staff. Bind your own `AuthoringMarkerEligibility` to decide who counts as staff.
 
 ## Configure
 
@@ -28,33 +28,33 @@ Editable-region registries, authorisation and validation Actions, signed URLs, a
 
 ## Limits And Pitfalls
 
-- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.100`, `capell-app/core ^1.0.92`, `capell-app/frontend ^1.0.72`, `capell-app/html-cache ^1.0`.
+- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.100`, `capell-app/core ^1.0.92`, `capell-app/frontend ^1.0.72`.
 - Run migrations before opening package resources or public routes.
 - Review middleware, throttling, signatures, and public-output safety in `routes/web.php` before exposing routes.
 - Keep public Blade and cached HTML free of authoring markers, model IDs, permissions, signed editor URLs, and lazy database queries.
-- Custom write integrations must preserve invalidation for `frontend-authoring` cache tags.
 
 ## Screens And Workflow
 
 ![Frontend page with the Edit this page button for staff](docs/screenshots/frontend-page-with-authoring-enabled.png)
 
-![Beacon network request with admin sidebar menu open](docs/screenshots/frontend-authoring-admin-sidebar-menu-open.png)
+![Close-up of the edit button on a public page](docs/screenshots/frontend-authoring-close-up.webp)
 
 - Frontend page with the Edit this page button for staff (frontend).
 - Beacon network request with admin sidebar menu open (admin).
+- Close-up of the edit button on a public page (frontend).
 
 ## Install Impact
 
-- Required packages: `capell-app/admin`, `capell-app/core`, `capell-app/frontend`, `capell-app/html-cache`.
+- Required packages: `capell-app/admin`, `capell-app/core`, `capell-app/frontend`.
 - Admin navigation: no admin page or resource contribution is declared.
 - Admin/editor extensions: none declared.
-- Permissions: `frontend-authoring.edit`.
+- Permissions: no package permission declarations or Shield gates detected; host access rules still apply.
 - Public routes: loads `routes/web.php`; registers `FrontendAuthoringRoutesContribution`.
 - Database changes: package migrations are declared.
 - Config: `config/capell-frontend-authoring.php`.
 - Settings: no package settings declared.
 - Queues or schedules: none declared.
-- Cache tags: `frontend-authoring`.
+- Cache tags: none declared.
 - Commands: none declared.
 
 ## Troubleshooting
@@ -85,6 +85,5 @@ Read [CHANGELOG.md](CHANGELOG.md) before upgrading.
 - [Capell content language plan](../../docs/CONTENT_LANGUAGE_PLAN.md)
 - [Capell documentation design system](../../docs/DESIGN_SYSTEM.md)
 - [Capell and package ERD notes](../../docs/erd/capell-and-package-erds.md)
-- Related packages: [HTML Cache](../html-cache/README.md).
 
 <!-- prettier-ignore-end -->

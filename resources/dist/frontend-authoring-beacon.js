@@ -169,12 +169,23 @@
                     return null
                 }
 
-                return response.ok ? response.json() : null
+                if (!response.ok) {
+                    // A server fault says nothing about the person: ask again on the next page.
+                    removeEditButton()
+
+                    return null
+                }
+
+                return response.json()
             })
             .then((payload) => {
                 // Only "not staff" stops the beacon for this tab. Staff keep asking on later
                 // pages, because their right to edit can differ from page to page.
-                if (!payload || payload.staff !== true) {
+                if (!payload) {
+                    return
+                }
+
+                if (payload.staff !== true) {
                     setSessionBackoff()
 
                     return

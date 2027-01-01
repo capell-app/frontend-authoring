@@ -1,12 +1,12 @@
 {
     "whyItMatters": {
         "developers": {
-            "text": "Editable-region registries, authorisation and validation Actions, signed URLs, and targeted cache invalidation keep editing behaviour outside public rendering and cached HTML.",
+            "text": "The button is asked for after the page has loaded, so public pages and stored copies hold nothing about staff. Bind your own `AuthoringMarkerEligibility` to decide who counts as staff.",
             "evidence": [
-                "src/Support/EditableRegionRegistry.php",
-                "src/Actions/AuthorizeEditableRegionAction.php",
-                "src/Actions/ValidateEditableRegionPayloadAction.php",
-                "tests/Feature/EditableRegionEditingTest.php"
+                "src/Http/Middleware/InjectAuthorisedBeacon.php",
+                "src/Actions/BuildBeaconResponseAction.php",
+                "src/Contracts/AuthoringMarkerEligibility.php",
+                "tests/Feature/BeaconControllerTest.php"
             ]
         }
     }

@@ -8,9 +8,7 @@ it('keeps diagnostic identities while naming checks by package and purpose', fun
     $results = FrontendAuthoringHealthCheck::runDiagnostics();
     $existingIds = [
         'legacy.frontend.authoring.beacon.route',
-        'legacy.frontend.authoring.service.bindings',
         'legacy.frontend.authoring.configuration',
-        'legacy.frontend.authoring.signing.secret',
         'frontend-authoring.frontend.hook',
     ];
 

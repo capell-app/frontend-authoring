@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Capell\FrontendAuthoring\Actions;
 
 use Capell\Admin\Actions\Pages\ResolvePageEditorProviderAction;
+use Capell\Admin\Actions\Users\ResolveAdminLocaleForUserAction;
 use Capell\Core\Actions\GetEditPageResourceUrlAction;
 use Capell\Core\Actions\LoadSiteDomainFromUrlAction;
 use Capell\Core\Contracts\Pageable;
@@ -93,7 +94,8 @@ final class BuildBeaconResponseAction
             'staff' => true,
             'edit' => [
                 'url' => $editUrl,
-                'label' => __('capell-frontend-authoring::authoring.edit_this_page'),
+                // The page is in the visitors' language, the button in the one this person chose for the admin.
+                'label' => __('capell-frontend-authoring::authoring.edit_this_page', locale: ResolveAdminLocaleForUserAction::run($user instanceof Model ? $user : null)),
             ],
         ]);
     }

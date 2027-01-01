@@ -7,7 +7,7 @@
     "capellApiVersion": "^1.0",
     "version": "1.0.0",
     "launchStatus": "preview",
-    "description": "Lets signed-in staff fix a page title or text on the live page itself, through an editing panel that visitors never see.",
+    "description": "Shows signed-in staff one Edit this page button on the live site, which opens that page in the admin. Visitors never see it.",
     "product": {
         "group": "Capell Essentials",
         "tier": "free",
@@ -19,8 +19,7 @@
         "requires": [
             "capell-app/admin",
             "capell-app/core",
-            "capell-app/frontend",
-            "capell-app/html-cache"
+            "capell-app/frontend"
         ],
         "supports": [],
         "conflicts": []
@@ -42,10 +41,7 @@
         {
             "type": "route",
             "class": "Capell\\FrontendAuthoring\\Manifest\\FrontendAuthoringRoutesContribution",
-            "routeNames": [
-                "capell-frontend.beacon",
-                "capell-frontend.authoring.edit"
-            ]
+            "routeNames": ["capell-frontend.beacon"]
         },
         {
             "type": "render-hook",
@@ -68,7 +64,7 @@
     "database": {
         "migrations": true,
         "settings": false,
-        "requiredTables": ["frontend_authoring_field_revisions"]
+        "requiredTables": []
     },
     "commands": {
         "install": null,
@@ -80,20 +76,15 @@
         "install": "Capell\\FrontendAuthoring\\Actions\\InstallFrontendAuthoringPackageAction"
     },
     "settings": [],
-    "permissions": ["frontend-authoring.edit"],
-    "capabilities": ["authoring-surface", "beacon"],
+    "permissions": [],
+    "capabilities": ["beacon"],
     "security": {
         "riskTier": "critical",
         "publicSurface": {
-            "routeNames": [
-                "GET /authoring/regions/{payload} (capell-frontend.authoring.edit)",
-                "POST /beacon (capell-frontend.beacon)"
-            ],
-            "auth": "mixed",
+            "routeNames": ["POST /beacon (capell-frontend.beacon)"],
+            "auth": "public",
             "csrfExemptRoutes": ["POST /beacon (capell-frontend.beacon)"],
-            "signedRoutes": [
-                "GET /authoring/regions/{payload} (capell-frontend.authoring.edit)"
-            ],
+            "signedRoutes": [],
             "tokenizedRoutes": [],
             "webhookRoutes": [],
             "throttledRoutes": ["POST /beacon (capell-frontend.beacon)"]
@@ -116,14 +107,14 @@
             "clients": []
         },
         "adminSurface": {
-            "authorization": "permissions",
-            "permissions": ["frontend-authoring.edit"]
+            "authorization": "none",
+            "permissions": []
         }
     },
     "performance": {
         "frontendRenderBudgetMs": 20,
         "adminQueryBudget": 0,
-        "cacheTags": ["frontend-authoring"],
+        "cacheTags": [],
         "cacheSafety": {
             "cacheable": true,
             "variesBy": [],
@@ -153,29 +144,30 @@
         "privateDocsRequested": false
     },
     "marketplace": {
-        "summary": "Signed-in staff edit a page's title and main text from the live page in a pop-up editor, and saving refreshes the public copy.",
-        "description": "Edit from the page you are looking at. Signed-in staff get an editing panel with an Edit page button, a pop-up editor for the title and main text, and page details showing when the page was last updated and whether the public copy is cached. Visitors see none of it.",
+        "summary": "See a mistake on your live site, press one button and that page opens in the admin, ready to change.",
+        "description": "Read your site as visitors do and go straight to the page that needs work. Staff who may change the page they are looking at see an Edit this page button in the bottom corner. It opens the page in the admin, where you save as usual. Visitors see none of it.",
         "problem": "I spot a typo on the live page and have to find that page in the admin before I can fix it.",
-        "outcome": "Editors fix titles and text on the live page and save in place.",
+        "outcome": "Editors go from a live page to its editing screen with one press.",
         "faq": [
             {
-                "question": "Can visitors see the edit buttons?",
-                "answer": "No. Only signed-in staff see them. Visitors see none of it, and nothing for it is added to the HTML they or your cache receive."
+                "question": "Can visitors see the button?",
+                "answer": "No. Only signed-in staff see it, and nothing for it is added to the HTML that visitors or your cache receive."
             },
             {
-                "question": "Which parts of a page can I edit from the live site?",
-                "answer": "The page title and page description, plus the main text on pages written as plain content. Pages built from blocks offer only the title and description. You only get edit buttons on pages you could edit in the admin."
+                "question": "Can I change text on the live page itself?",
+                "answer": "No. The button opens the page in the admin, and you change and save it there. You only get the button on pages you could edit in the admin."
             },
             {
-                "question": "Why does the editing panel not show up for me?",
-                "answer": "Open the admin first, signed in, in the same browser and on the same domain as the public site. The panel then appears on the live page."
-            },
-            {
-                "question": "What if a colleague changes the same field while I'm editing?",
-                "answer": "If someone else changed a field after you opened it, your save is refused with a message about the conflict, so you don't overwrite their work."
+                "question": "Why does the button not show up for me?",
+                "answer": "Open the admin first, signed in, in the same browser and on the same domain as the public site. The button then appears on the live page."
             }
         ],
         "screenshots": [
+            {
+                "path": "docs/screenshots/frontend-authoring-close-up.webp",
+                "alt": "Foot of a public page with an Edit this page button in the corner.",
+                "caption": "Signed-in editors open the editor from the page they are reading."
+            },
             {
                 "path": "docs/screenshots/frontend-page-with-authoring-enabled.png",
                 "alt": "A public page viewed by a signed-in admin, with the Edit this page button at the bottom right",
@@ -183,7 +175,7 @@
             },
             {
                 "path": "docs/assets/marketplace/extension-card.jpg",
-                "alt": "Marketplace card titled Frontend Authoring with a live page showing Edit buttons beside an admin settings page",
+                "alt": "Marketplace card titled Frontend Authoring with a live page beside an admin settings page",
                 "caption": "The card that represents Frontend Authoring on its Marketplace listing."
             }
         ],

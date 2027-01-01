@@ -36,10 +36,6 @@ Frontend Authoring is an **Available** Capell package in the **Capell Essentials
 
 - `AuthoringMarkerPanelExtender`
 
-### Livewire components
-
-- `EditRegionField`
-
 ### Route files
 
 - `packages/frontend-authoring/routes/web.php`
@@ -47,8 +43,6 @@ Frontend Authoring is an **Available** Capell package in the **Capell Essentials
 ### Extension contracts
 
 - `AuthoringMarkerEligibility`
-- `EditableRegionApprovalWorkflow`
-- `EditableRegionEditorSurface`
 
 ### Listeners
 
@@ -56,19 +50,8 @@ Frontend Authoring is an **Available** Capell package in the **Capell Essentials
 
 ### Actions
 
-- `AuthorizeEditableRegionAction`
 - `BuildBeaconResponseAction`
-- `BuildEditableRegionManifestAction`
-- `ClearAffectedCachedUrlsAction`
-- `CollectAffectedCachedUrlsAction`
 - `InstallFrontendAuthoringPackageAction`
-- `UpdateEditableRegionAction`
-- `ValidateEditableRegionPayloadAction`
-
-### Data objects
-
-- `EditableRegionData`
-- `EditableRegionPayloadData`
 
 ### Manifest action API
 
@@ -87,19 +70,10 @@ Frontend Authoring is an **Available** Capell package in the **Capell Essentials
 ### Blade views
 
 - `packages/frontend-authoring/resources/views/components/page-data.blade.php`
-- `packages/frontend-authoring/resources/views/editor/filament-shell-assets.blade.php`
-- `packages/frontend-authoring/resources/views/editor/livewire/edit-region-field.blade.php`
-- `packages/frontend-authoring/resources/views/editor/region.blade.php`
-- `packages/frontend-authoring/resources/views/editor/save-failures.blade.php`
-
-### Cache tags
-
-- `frontend-authoring`
 
 
 ## Data Model
 
-- Required tables: `frontend_authoring_field_revisions`.
 - Migration files: `2026_09_25_000001_create_frontend_authoring_field_revisions_table.php`.
 - Migration impact: run host migrations through the package install flow before opening package surfaces.
 - Deletion/retention behaviour: Docs gap: migrations and manifest contributions do not prove a cascade, pruning command, or timed retention policy.
